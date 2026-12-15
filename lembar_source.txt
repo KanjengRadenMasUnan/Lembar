@@ -1,0 +1,5467 @@
+===== pubspec.yaml =====
+name: lembar
+description: "A new Flutter project."
+# The following line prevents the package from being accidentally published to
+# pub.dev using `flutter pub publish`. This is preferred for private packages.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# The following defines the version and build number for your application.
+# A version number is three numbers separated by dots, like 1.2.43
+# followed by an optional build number separated by a +.
+# Both the version and the builder number may be overridden in flutter
+# build by specifying --build-name and --build-number, respectively.
+# In Android, build-name is used as versionName while build-number used as versionCode.
+# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
+# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
+# Read more about iOS versioning at
+# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
+# In Windows, build-name is used as the major, minor, and patch parts
+# of the product and file versions while build-number is used as the build suffix.
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.5
+
+# Dependencies specify other packages that your package needs in order to work.
+# To automatically upgrade your package dependencies to the latest versions
+# consider running `flutter pub upgrade --major-versions`. Alternatively,
+# dependencies can be manually updated by changing the version numbers below to
+# the latest version available on pub.dev. To see which dependencies have newer
+# versions available, run `flutter pub outdated`.
+dependencies:
+  flutter:
+    sdk: flutter
+  # State Management
+  flutter_riverpod: ^2.6.1
+  # Local Database (Offline-first)
+  isar: ^3.1.0+1
+  isar_flutter_libs: ^3.1.0+1
+  # File Handling & Storage
+  path_provider: ^2.1.2
+  file_picker: ^8.1.2
+  shared_preferences: ^2.3.2
+  # PDF Rendering
+  pdfx: ^2.6.0
+  # UI, Icons & Animation
+  google_fonts: ^6.1.0
+  flutter_animate: ^4.3.0
+  # Utilities
+  intl: ^0.19.0
+  path: ^1.8.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  build_runner: ^2.4.8
+  isar_generator: ^3.1.0+1
+
+# For information on the generic Dart part of this file, see the
+# following page: https://dart.dev/tools/pub/pubspec
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  # The following line ensures that the Material Icons font is
+  # included with your application, so that you can use the icons in
+  # the material Icons class.
+  uses-material-design: true
+
+  # To add assets to your application, add an assets section, like this:
+  # assets:
+  #   - images/a_dot_burr.jpeg
+  #   - images/a_dot_ham.jpeg
+
+  # An image asset can refer to one or more resolution-specific "variants", see
+  # https://flutter.dev/to/resolution-aware-images
+
+  # For details regarding adding assets from package dependencies, see
+  # https://flutter.dev/to/asset-from-package
+
+  # To add custom fonts to your application, add a fonts section here,
+  # in this "flutter" section. Each entry in this list should have a
+  # "family" key with the font family name, and a "fonts" key with a
+  # list giving the asset and other descriptors for the font. For
+  # example:
+  # fonts:
+  #   - family: Schyler
+  #     fonts:
+  #       - asset: fonts/Schyler-Regular.ttf
+  #       - asset: fonts/Schyler-Italic.ttf
+  #         style: italic
+  #   - family: Trajan Pro
+  #     fonts:
+  #       - asset: fonts/TrajanPro.ttf
+  #       - asset: fonts/TrajanPro_Bold.ttf
+  #         weight: 700
+  #
+  # For details regarding fonts from package dependencies,
+  # see https://flutter.dev/to/font-from-package
+
+
+===== lib/core/theme/app_theme.dart =====
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Available reading themes for Lembar.
+enum AppReadingTheme { light, sepia, dark }
+
+extension AppReadingThemeX on AppReadingTheme {
+  String get label {
+    switch (this) {
+      case AppReadingTheme.light:
+        return 'Terang';
+      case AppReadingTheme.sepia:
+        return 'Sepia';
+      case AppReadingTheme.dark:
+        return 'Gelap';
+    }
+  }
+
+  IconData get icon {
+    switch (this) {
+      case AppReadingTheme.light:
+        return Icons.wb_sunny_outlined;
+      case AppReadingTheme.sepia:
+        return Icons.menu_book_outlined;
+      case AppReadingTheme.dark:
+        return Icons.nightlight_outlined;
+    }
+  }
+
+  /// Cycles to the next theme: Light -> Sepia -> Dark -> Light.
+  AppReadingTheme get next {
+    switch (this) {
+      case AppReadingTheme.light:
+        return AppReadingTheme.sepia;
+      case AppReadingTheme.sepia:
+        return AppReadingTheme.dark;
+      case AppReadingTheme.dark:
+        return AppReadingTheme.light;
+    }
+  }
+}
+
+/// Centralized theme definitions for Light, Dark, and Sepia modes.
+class AppTheme {
+  AppTheme._();
+
+  static ThemeData fromReadingTheme(AppReadingTheme theme) {
+    switch (theme) {
+      case AppReadingTheme.light:
+        return lightTheme;
+      case AppReadingTheme.sepia:
+        return sepiaTheme;
+      case AppReadingTheme.dark:
+        return darkTheme;
+    }
+  }
+
+  static ThemeData get lightTheme {
+    const surface = Color(0xFFF6F5F0);
+    const cardColor = Color(0xFFFFFFFF);
+    const seed = Color(0xFF5C4B37);
+
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: Brightness.light,
+      surface: surface,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: surface,
+      cardColor: cardColor,
+      textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: surface,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+      ),
+    );
+  }
+
+  static ThemeData get sepiaTheme {
+    const surface = Color(0xFFEFE6D5);
+    const cardColor = Color(0xFFF6EFE2);
+    const primary = Color(0xFF5C4328);
+    const onSurface = Color(0xFF3B2C1A);
+
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xFF8B5E3C),
+      brightness: Brightness.light,
+      surface: surface,
+      primary: primary,
+      onSurface: onSurface,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: surface,
+      cardColor: cardColor,
+      textTheme: GoogleFonts.merriweatherTextTheme(
+        ThemeData.light().textTheme.apply(
+          bodyColor: onSurface,
+          displayColor: onSurface,
+        ),
+      ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: surface,
+        foregroundColor: onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+      ),
+    );
+  }
+
+  static ThemeData get darkTheme {
+    const surface = Color(0xFF0E0D0C);
+    const cardColor = Color(0xFF191715);
+    const seed = Color(0xFFA89F91);
+
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: seed,
+      brightness: Brightness.dark,
+      surface: surface,
+    );
+
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: colorScheme,
+      scaffoldBackgroundColor: surface,
+      cardColor: cardColor,
+      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: surface,
+        elevation: 0,
+        scrolledUnderElevation: 0.5,
+      ),
+    );
+  }
+}
+
+
+===== lib/features/library/providers/library_provider.dart =====
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../models/book_record.dart';
+import '../../../services/database_service.dart';
+import '../../../services/pdf_metadata_extractor.dart';
+
+/// Streams all books ordered by `lastOpenedAt` descending.
+final booksStreamProvider = StreamProvider<List<BookRecord>>((ref) {
+  return DatabaseService.watchAllBooks();
+});
+
+/// Search query state for filtering books on the Library screen.
+final librarySearchQueryProvider = StateProvider<String>((ref) => '');
+
+/// Filtered book list derived from [booksStreamProvider] and [librarySearchQueryProvider].
+final filteredBooksProvider = Provider<AsyncValue<List<BookRecord>>>((ref) {
+  final booksAsync = ref.watch(booksStreamProvider);
+  final query = ref.watch(librarySearchQueryProvider).trim().toLowerCase();
+
+  return booksAsync.whenData((books) {
+    if (query.isEmpty) return books;
+    return books.where((book) {
+      return book.title.toLowerCase().contains(query) ||
+          book.author.toLowerCase().contains(query);
+    }).toList();
+  });
+});
+
+/// State for import/delete operations in the library.
+class LibraryActionState {
+  final bool isImporting;
+  final String? errorMessage;
+
+  const LibraryActionState({
+    this.isImporting = false,
+    this.errorMessage,
+  });
+
+  LibraryActionState copyWith({
+    bool? isImporting,
+    String? errorMessage,
+  }) {
+    return LibraryActionState(
+      isImporting: isImporting ?? this.isImporting,
+      errorMessage: errorMessage,
+    );
+  }
+}
+
+class LibraryController extends Notifier<LibraryActionState> {
+  @override
+  LibraryActionState build() => const LibraryActionState();
+
+  /// Opens the system file picker for PDFs, copies the file, extracts metadata
+  /// & cover image, and persists the resulting [BookRecord] to Isar.
+  /// Returns the imported [BookRecord] or `null` if the user cancelled.
+  Future<BookRecord?> importPdf() async {
+    if (state.isImporting) return null;
+
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        allowMultiple: false,
+      );
+
+      if (result == null || result.files.isEmpty) {
+        return null;
+      }
+
+      final pickedFile = result.files.single;
+      final sourcePath = pickedFile.path;
+      if (sourcePath == null) {
+        state = state.copyWith(
+          isImporting: false,
+          errorMessage: 'Path file PDF tidak dapat diakses.',
+        );
+        return null;
+      }
+
+      state = const LibraryActionState(isImporting: true);
+
+      final record = await PdfMetadataExtractor.importPdf(
+        sourcePath: sourcePath,
+        originalFileName: pickedFile.name,
+      );
+
+      await DatabaseService.saveBook(record);
+      state = const LibraryActionState(isImporting: false);
+      return record;
+    } catch (e) {
+      state = LibraryActionState(
+        isImporting: false,
+        errorMessage: 'Gagal mengimpor PDF: $e',
+      );
+      return null;
+    }
+  }
+
+  Future<void> deleteBook(BookRecord book) async {
+    await DatabaseService.deleteBook(book);
+  }
+
+  Future<void> markOpened(BookRecord book) async {
+    await DatabaseService.updateBookProgress(book.bookId, book.currentPage);
+  }
+}
+
+final libraryControllerProvider =
+    NotifierProvider<LibraryController, LibraryActionState>(
+  LibraryController.new,
+);
+
+
+===== lib/features/library/screens/library_screen.dart =====
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../models/book_record.dart';
+import '../../reader/screens/reader_screen.dart';
+import '../../settings/providers/theme_provider.dart';
+import '../providers/library_provider.dart';
+import '../widgets/book_card.dart';
+import '../widgets/empty_library_view.dart';
+
+class LibraryScreen extends ConsumerStatefulWidget {
+  const LibraryScreen({super.key});
+
+  @override
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleImportPdf() async {
+    final book = await ref.read(libraryControllerProvider.notifier).importPdf();
+    if (!mounted) return;
+
+    final actionState = ref.read(libraryControllerProvider);
+    if (actionState.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(actionState.errorMessage!),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+      return;
+    }
+
+    if (book != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('"${book.title}" berhasil ditambahkan (${book.pageCount} hal.)'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDelete(BookRecord book) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Buku?'),
+        content: Text(
+          'Hapus "${book.title}" beserta semua highlight, catatan, dan bookmark?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(libraryControllerProvider.notifier).deleteBook(book);
+    }
+  }
+
+  void _openReader(BookRecord book) {
+    ref.read(libraryControllerProvider.notifier).markOpened(book);
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReaderScreen(book: book),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final booksAsync = ref.watch(filteredBooksProvider);
+    final actionState = ref.watch(libraryControllerProvider);
+    final currentTheme = ref.watch(themeProvider);
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Cari judul atau penulis...',
+                  border: InputBorder.none,
+                ),
+                onChanged: (value) {
+                  ref.read(librarySearchQueryProvider.notifier).state = value;
+                },
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Lembar',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  Text(
+                    'Rak Buku Lokal',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+        actions: [
+          IconButton(
+            tooltip: _isSearching ? 'Tutup Pencarian' : 'Cari Buku',
+            icon: Icon(_isSearching ? Icons.close : Icons.search),
+            onPressed: () {
+              setState(() {
+                _isSearching = !_isSearching;
+                if (!_isSearching) {
+                  _searchController.clear();
+                  ref.read(librarySearchQueryProvider.notifier).state = '';
+                }
+              });
+            },
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ActionChip(
+              avatar: Icon(currentTheme.icon, size: 16),
+              label: Text(
+                currentTheme.label,
+                style: const TextStyle(fontSize: 12),
+              ),
+              onPressed: () {
+                ref.read(themeProvider.notifier).cycleTheme();
+              },
+            ),
+          ),
+        ],
+      ),
+      body: Stack(
+        children: [
+          booksAsync.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, _) => Center(
+              child: Text('Terjadi kesalahan memuat rak buku: $err'),
+            ),
+            data: (books) {
+              if (books.isEmpty) {
+                if (_searchController.text.isNotEmpty) {
+                  return Center(
+                    child: Text(
+                      'Tidak ada buku yang cocok dengan "${_searchController.text}"',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  );
+                }
+                return EmptyLibraryView(onImportTap: _handleImportPdf);
+              }
+
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final crossAxisCount = constraints.maxWidth >= 900
+                      ? 4
+                      : constraints.maxWidth >= 600
+                          ? 3
+                          : 2;
+
+                  return GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: crossAxisCount,
+                      childAspectRatio: 0.64,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                    ),
+                    itemCount: books.length,
+                    itemBuilder: (context, index) {
+                      final book = books[index];
+                      return BookCard(
+                        book: book,
+                        onTap: () => _openReader(book),
+                        onDelete: () => _confirmDelete(book),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          ),
+
+          // Non-blocking import overlay while PDFium extracts metadata & cover
+          if (actionState.isImporting)
+            Container(
+              color: Colors.black.withValues(alpha: 0.35),
+              child: Center(
+                child: Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 28, vertical: 22),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircularProgressIndicator(),
+                        SizedBox(height: 16),
+                        Text(
+                          'Mengimpor PDF & mengekstrak sampul...',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: actionState.isImporting ? null : _handleImportPdf,
+        icon: const Icon(Icons.add),
+        label: const Text('Impor PDF'),
+      ),
+    );
+  }
+}
+
+
+===== lib/features/library/widgets/book_card.dart =====
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:intl/intl.dart';
+
+import '../../../models/book_record.dart';
+
+class BookCard extends StatelessWidget {
+  final BookRecord book;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const BookCard({
+    super.key,
+    required this.book,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    // No synchronous disk I/O in build(): a missing/corrupt cover file is
+    // handled asynchronously by Image.file's errorBuilder instead.
+    final coverPath = book.coverImagePath;
+
+    return Card(
+      elevation: 1.5,
+      shadowColor: Colors.black.withValues(alpha: 0.14),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onDelete,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Cover thumbnail + reading progress indicator
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (coverPath != null)
+                    Image.file(
+                      File(coverPath),
+                      fit: BoxFit.cover,
+                      // Decode at grid-tile resolution instead of the full
+                      // 480px cover -> less memory & faster raster on scroll.
+                      cacheWidth: 360,
+                      gaplessPlayback: true,
+                      filterQuality: FilterQuality.low,
+                      errorBuilder: (_, _, _) => _FallbackCover(
+                        title: book.title,
+                        colorScheme: colorScheme,
+                      ),
+                    )
+                  else
+                    _FallbackCover(
+                      title: book.title,
+                      colorScheme: colorScheme,
+                    ),
+
+                  // Top-right more menu
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Material(
+                      color: Colors.black.withValues(alpha: 0.45),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onDelete,
+                        child: const Padding(
+                          padding: EdgeInsets.all(6),
+                          child: Icon(
+                            Icons.delete_outline,
+                            size: 14,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Bottom page progress badge + bar
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.black.withValues(alpha: 0.65),
+                              ],
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Hal. ${book.currentPage}/${book.pageCount}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                '${(book.progress * 100).round()}%',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        LinearProgressIndicator(
+                          value: book.progress,
+                          minHeight: 3,
+                          backgroundColor: Colors.black26,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            colorScheme.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Metadata footer
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 9, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    book.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    book.author,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.storage_outlined,
+                        size: 11,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        book.formattedFileSize,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 10,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        _formatLastOpened(book.lastOpenedAt),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(duration: 240.ms).scale(
+          begin: const Offset(0.97, 0.97),
+          end: const Offset(1, 1),
+          duration: 240.ms,
+          curve: Curves.easeOutCubic,
+        );
+  }
+
+  String _formatLastOpened(int epochMs) {
+    final dt = DateTime.fromMillisecondsSinceEpoch(epochMs);
+    final diff = DateTime.now().difference(dt);
+
+    if (diff.inMinutes < 1) return 'Baru saja';
+    if (diff.inHours < 1) return '${diff.inMinutes}m lalu';
+    if (diff.inDays < 1) return '${diff.inHours}j lalu';
+    if (diff.inDays < 7) return '${diff.inDays}h lalu';
+    return DateFormat('dd MMM yy').format(dt);
+  }
+}
+
+class _FallbackCover extends StatelessWidget {
+  final String title;
+  final ColorScheme colorScheme;
+
+  const _FallbackCover({
+    required this.title,
+    required this.colorScheme,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            colorScheme.primaryContainer,
+            colorScheme.secondaryContainer,
+          ],
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.menu_book_outlined,
+            size: 36,
+            color: colorScheme.onPrimaryContainer.withValues(alpha: 0.8),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: colorScheme.onPrimaryContainer,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+===== lib/features/library/widgets/empty_library_view.dart =====
+import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+
+class EmptyLibraryView extends StatelessWidget {
+  final VoidCallback onImportTap;
+
+  const EmptyLibraryView({
+    super.key,
+    required this.onImportTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Friendly layered book illustration
+            Container(
+              width: 128,
+              height: 128,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer.withValues(alpha: 0.45),
+                shape: BoxShape.circle,
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Transform.rotate(
+                    angle: -0.14,
+                    child: Container(
+                      width: 62,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: colorScheme.outlineVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Transform.rotate(
+                    angle: 0.08,
+                    child: Container(
+                      width: 64,
+                      height: 82,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: [
+                          BoxShadow(
+                            color: colorScheme.primary.withValues(alpha: 0.25),
+                            blurRadius: 16,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.menu_book_outlined,
+                        size: 30,
+                        color: colorScheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+                .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                .moveY(
+                  begin: -4,
+                  end: 4,
+                  duration: 2200.ms,
+                  curve: Curves.easeInOut,
+                ),
+            const SizedBox(height: 24),
+            Text(
+              'Rak Buku Masih Kosong',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Impor file PDF lokal untuk menikmati pengalaman membaca dengan animasi membalik halaman yang halus, highlight, dan catatan margin.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 28),
+            FilledButton.icon(
+              onPressed: onImportTap,
+              icon: const Icon(Icons.upload_file_outlined),
+              label: const Text('Impor Buku Pertama'),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+          ],
+        ).animate().fadeIn(duration: 350.ms).slideY(begin: 0.05, end: 0),
+      ),
+    );
+  }
+}
+
+
+===== lib/features/reader/providers/reader_provider.dart =====
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../models/book_record.dart';
+import '../../../models/bookmark.dart';
+import '../../../models/highlight.dart';
+import '../../../models/note.dart';
+import '../../../services/database_service.dart';
+
+/// Immutable UI & annotation state for an active [ReaderScreen] session.
+class ReaderState {
+  final BookRecord book;
+  final int currentPage;
+  final int pageCount;
+  final bool showOverlay;
+  final List<Highlight> highlights;
+  final List<Note> notes;
+  final List<Bookmark> bookmarks;
+
+  const ReaderState({
+    required this.book,
+    required this.currentPage,
+    required this.pageCount,
+    this.showOverlay = true,
+    this.highlights = const [],
+    this.notes = const [],
+    this.bookmarks = const [],
+  });
+
+  bool get isCurrentPageBookmarked =>
+      bookmarks.any((b) => b.pageNumber == currentPage);
+
+  List<Highlight> highlightsOnPage(int page) =>
+      highlights.where((h) => h.pageNumber == page).toList();
+
+  List<Note> notesOnPage(int page) =>
+      notes.where((n) => n.pageNumber == page).toList();
+
+  ReaderState copyWith({
+    BookRecord? book,
+    int? currentPage,
+    int? pageCount,
+    bool? showOverlay,
+    List<Highlight>? highlights,
+    List<Note>? notes,
+    List<Bookmark>? bookmarks,
+  }) {
+    return ReaderState(
+      book: book ?? this.book,
+      currentPage: currentPage ?? this.currentPage,
+      pageCount: pageCount ?? this.pageCount,
+      showOverlay: showOverlay ?? this.showOverlay,
+      highlights: highlights ?? this.highlights,
+      notes: notes ?? this.notes,
+      bookmarks: bookmarks ?? this.bookmarks,
+    );
+  }
+}
+
+/// Manages current page persistence, 3-second auto-hiding overlay,
+/// bookmarks, highlights, and margin notes for a single book.
+class ReaderNotifier extends FamilyNotifier<ReaderState, BookRecord> {
+  Timer? _hideOverlayTimer;
+
+  @override
+  ReaderState build(BookRecord arg) {
+    ref.onDispose(() {
+      _hideOverlayTimer?.cancel();
+    });
+
+    final initialPage = arg.currentPage.clamp(
+      1,
+      arg.pageCount > 0 ? arg.pageCount : 1,
+    );
+    Future.microtask(_loadAnnotationsAndBookmarks);
+    _scheduleOverlayAutoHide();
+
+    return ReaderState(
+      book: arg,
+      currentPage: initialPage,
+      pageCount: arg.pageCount > 0 ? arg.pageCount : 1,
+      showOverlay: true,
+    );
+  }
+
+  Future<void> _loadAnnotationsAndBookmarks() async {
+    final results = await Future.wait([
+      DatabaseService.getHighlightsForBook(arg.bookId),
+      DatabaseService.getNotesForBook(arg.bookId),
+      DatabaseService.getBookmarksForBook(arg.bookId),
+    ]);
+
+    state = state.copyWith(
+      highlights: results[0] as List<Highlight>,
+      notes: results[1] as List<Note>,
+      bookmarks: results[2] as List<Bookmark>,
+    );
+  }
+
+  /// Updates the active page (1-based) and persists progress to Isar.
+  Future<void> onPageChanged(int newPage) async {
+    final clamped = newPage.clamp(1, state.pageCount);
+    if (clamped == state.currentPage) return;
+
+    state = state.copyWith(currentPage: clamped);
+    if (state.showOverlay) {
+      _scheduleOverlayAutoHide();
+    }
+    await DatabaseService.updateBookProgress(arg.bookId, clamped);
+  }
+
+  /// Syncs page count once [PdfDocument] reports the exact page total.
+  void syncPageCount(int actualCount) {
+    if (actualCount <= 0 || actualCount == state.pageCount) return;
+    state = state.copyWith(
+      pageCount: actualCount,
+      currentPage: state.currentPage.clamp(1, actualCount),
+    );
+  }
+
+  /// Toggles the top AppBar and bottom "Page X of Y" pill visibility.
+  void toggleOverlay() {
+    final nextVisible = !state.showOverlay;
+    state = state.copyWith(showOverlay: nextVisible);
+    if (nextVisible) {
+      _scheduleOverlayAutoHide();
+    } else {
+      _hideOverlayTimer?.cancel();
+    }
+  }
+
+  /// Reveals the overlay and resets the 3-second inactivity auto-hide timer.
+  void showOverlayTemporarily() {
+    if (!state.showOverlay) {
+      state = state.copyWith(showOverlay: true);
+    }
+    _scheduleOverlayAutoHide();
+  }
+
+  void _scheduleOverlayAutoHide() {
+    _hideOverlayTimer?.cancel();
+    _hideOverlayTimer = Timer(const Duration(seconds: 3), () {
+      state = state.copyWith(showOverlay: false);
+    });
+  }
+
+  Future<bool> toggleBookmark({String? label}) async {
+    final added = await DatabaseService.toggleBookmark(
+      arg.bookId,
+      state.currentPage,
+      label: label,
+    );
+    final updated = await DatabaseService.getBookmarksForBook(arg.bookId);
+    state = state.copyWith(bookmarks: updated);
+    return added;
+  }
+
+  Future<void> deleteBookmark(String bookmarkId) async {
+    await DatabaseService.deleteBookmark(bookmarkId);
+    final updated = await DatabaseService.getBookmarksForBook(arg.bookId);
+    state = state.copyWith(bookmarks: updated);
+  }
+
+  Future<void> addHighlight({
+    required int pageNumber,
+    required Rect normalizedRect,
+    required HighlightColor color,
+    String? comment,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final suffix = math.Random().nextInt(9999).toString().padLeft(4, '0');
+    final highlight = Highlight(
+      highlightId: '${arg.bookId}_hl_${now}_$suffix',
+      bookId: arg.bookId,
+      pageNumber: pageNumber,
+      x: normalizedRect.left.clamp(0.0, 1.0),
+      y: normalizedRect.top.clamp(0.0, 1.0),
+      width: normalizedRect.width.clamp(0.0, 1.0),
+      height: normalizedRect.height.clamp(0.0, 1.0),
+      color: color,
+      comment: comment,
+      createdAt: now,
+    );
+    await DatabaseService.saveHighlight(highlight);
+    final updated = await DatabaseService.getHighlightsForBook(arg.bookId);
+    state = state.copyWith(highlights: updated);
+  }
+
+  Future<void> deleteHighlight(String highlightId) async {
+    await DatabaseService.deleteHighlight(highlightId);
+    final updated = await DatabaseService.getHighlightsForBook(arg.bookId);
+    state = state.copyWith(highlights: updated);
+  }
+
+  Future<void> saveNote({
+    Note? existing,
+    required int pageNumber,
+    required Offset normalizedPosition,
+    required String content,
+  }) async {
+    final trimmed = content.trim();
+    if (trimmed.isEmpty) return;
+
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final suffix = math.Random().nextInt(9999).toString().padLeft(4, '0');
+
+    final note = existing != null
+        ? existing.copyWith(content: trimmed, updatedAt: now)
+        : Note(
+            noteId: '${arg.bookId}_note_${now}_$suffix',
+            bookId: arg.bookId,
+            pageNumber: pageNumber,
+            x: normalizedPosition.dx.clamp(0.0, 1.0),
+            y: normalizedPosition.dy.clamp(0.0, 1.0),
+            content: trimmed,
+            createdAt: now,
+            updatedAt: now,
+          );
+
+    await DatabaseService.saveNote(note);
+    final updated = await DatabaseService.getNotesForBook(arg.bookId);
+    state = state.copyWith(notes: updated);
+  }
+
+  Future<void> deleteNote(String noteId) async {
+    await DatabaseService.deleteNote(noteId);
+    final updated = await DatabaseService.getNotesForBook(arg.bookId);
+    state = state.copyWith(notes: updated);
+  }
+
+  Future<void> refreshAnnotations() async {
+    await _loadAnnotationsAndBookmarks();
+  }
+}
+
+final readerProvider =
+    NotifierProvider.family<ReaderNotifier, ReaderState, BookRecord>(
+      ReaderNotifier.new,
+    );
+
+
+===== lib/features/reader/screens/reader_screen.dart =====
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+import '../../../models/book_record.dart';
+import '../../../models/highlight.dart';
+import '../../../models/note.dart';
+import '../../settings/providers/theme_provider.dart';
+import '../providers/reader_provider.dart';
+import '../services/pdf_page_preloader.dart';
+import '../widgets/annotation_layer.dart';
+import '../widgets/page_curl_widget.dart';
+import '../widgets/pdf_page_view.dart';
+import '../widgets/reader_drawer.dart';
+
+class ReaderScreen extends ConsumerStatefulWidget {
+  final BookRecord book;
+
+  const ReaderScreen({super.key, required this.book});
+
+  @override
+  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  late final PdfPagePreloader _preloader;
+  late final PageCurlController _curlController;
+
+  bool _initialized = false;
+  bool _isHighlightMode = false;
+  HighlightColor _activeHighlightColor = HighlightColor.amber;
+
+  @override
+  void initState() {
+    super.initState();
+    _preloader = PdfPagePreloader(filePath: widget.book.filePath);
+    _curlController = PageCurlController();
+    _preloader.addListener(_onPreloaderChanged);
+
+    // Immersive full-screen: hide status & navigation bars while reading.
+    // Swiping from the screen edge temporarily reveals them (sticky).
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final mq = MediaQuery.of(context);
+      final renderWidth = mq.size.width * mq.devicePixelRatio.clamp(1.5, 2.5);
+      final initialPage = ref.read(readerProvider(widget.book)).currentPage;
+
+      unawaited(
+        _preloader.initialize(
+          initialPage: initialPage,
+          renderWidthPx: renderWidth,
+          precacheContext: context,
+        ),
+      );
+    }
+  }
+
+  void _onPreloaderChanged() {
+    if (!mounted) return;
+    if (_preloader.isReady && _preloader.pageCount > 0) {
+      ref
+          .read(readerProvider(widget.book).notifier)
+          .syncPageCount(_preloader.pageCount);
+    }
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    // Restore system bars when leaving the reader.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _preloader.removeListener(_onPreloaderChanged);
+    _preloader.dispose();
+    _curlController.dispose();
+    super.dispose();
+  }
+
+  Color _paperBackColorFor(AppReadingTheme theme) {
+    switch (theme) {
+      case AppReadingTheme.light:
+        return const Color(0xFFF2EFE8);
+      case AppReadingTheme.sepia:
+        return const Color(0xFFE5DAC4);
+      case AppReadingTheme.dark:
+        return const Color(0xFF282522);
+    }
+  }
+
+  Future<void> _handleBookmarkToggle() async {
+    final added = await ref
+        .read(readerProvider(widget.book).notifier)
+        .toggleBookmark();
+    if (!mounted) return;
+
+    ref.read(readerProvider(widget.book).notifier).showOverlayTemporarily();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        content: Text(
+          added
+              ? 'Halaman ${ref.read(readerProvider(widget.book)).currentPage} ditandai'
+              : 'Bookmark halaman dihapus',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleCreateOrEditNote({
+    required int pageNumber,
+    required Offset normalizedPos,
+    Note? existingNote,
+  }) async {
+    final result = await showNoteEditorSheet(
+      context: context,
+      pageNumber: pageNumber,
+      existingNote: existingNote,
+    );
+    if (!mounted || result == null) return;
+
+    final notifier = ref.read(readerProvider(widget.book).notifier);
+    if (result.deleted && existingNote != null) {
+      await notifier.deleteNote(existingNote.noteId);
+    } else if (result.content != null) {
+      await notifier.saveNote(
+        existing: existingNote,
+        pageNumber: pageNumber,
+        normalizedPosition: normalizedPos,
+        content: result.content!,
+      );
+    }
+  }
+
+  Future<void> _handleHighlightTap(Highlight highlight) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Highlight?'),
+        content: Text(
+          'Hapus highlight ${highlight.color.label} pada halaman ${highlight.pageNumber}?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      await ref
+          .read(readerProvider(widget.book).notifier)
+          .deleteHighlight(highlight.highlightId);
+    }
+  }
+
+  void _jumpToPage(int pageNumber) {
+    _curlController.jumpToPage(pageNumber);
+    unawaited(_preloader.preloadWindow(pageNumber, precacheContext: context));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final readerState = ref.watch(readerProvider(widget.book));
+    final readingTheme = ref.watch(themeProvider);
+    final theme = Theme.of(context);
+    final showTopChrome = readerState.showOverlay || _isHighlightMode;
+    return Scaffold(
+      key: _scaffoldKey,
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      // Keep right-edge drag reserved exclusively for realistic Page Curl!
+      endDrawerEnableOpenDragGesture: false,
+      endDrawer: ReaderDrawer(
+        book: widget.book,
+        currentPage: readerState.currentPage,
+        pageCount: readerState.pageCount,
+        preloader: _preloader,
+        bookmarks: readerState.bookmarks,
+        notes: readerState.notes,
+        onJumpToPage: _jumpToPage,
+        onDeleteBookmark: (id) {
+          ref.read(readerProvider(widget.book).notifier).deleteBookmark(id);
+        },
+        onOpenNote: (note) {
+          Future.delayed(const Duration(milliseconds: 220), () {
+            if (!mounted) return;
+            _handleCreateOrEditNote(
+              pageNumber: note.pageNumber,
+              normalizedPos: Offset(note.x, note.y),
+              existingNote: note,
+            );
+          });
+        },
+        onDeleteNote: (id) {
+          ref.read(readerProvider(widget.book).notifier).deleteNote(id);
+        },
+      ),
+      body: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        removeLeft: true,
+        removeRight: true,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // Core PDF + Page Curl + Annotation Engine
+            if (_preloader.error != null)
+              _ReaderErrorView(message: _preloader.error!)
+            else if (!_preloader.isReady)
+              const Center(child: CircularProgressIndicator())
+            else
+              PageCurlWidget(
+                pageCount: readerState.pageCount,
+                initialPage: readerState.currentPage,
+                controller: _curlController,
+                isCurlEnabled: !_isHighlightMode,
+                paperBackColor: _paperBackColorFor(readingTheme),
+                onCenterTap: () {
+                  ref
+                      .read(readerProvider(widget.book).notifier)
+                      .toggleOverlay();
+                },
+                onPageChanged: (newPage) {
+                  ref
+                      .read(readerProvider(widget.book).notifier)
+                      .onPageChanged(newPage);
+                  unawaited(
+                    _preloader.preloadWindow(newPage, precacheContext: context),
+                  );
+                },
+                pageBuilder: (context, pageNumber) {
+                  return PdfPageView(
+                    preloader: _preloader,
+                    pageNumber: pageNumber,
+                    readingTheme: readingTheme,
+                    overlayBuilder: (context, pageSize) {
+                      return AnnotationLayer(
+                        pageSize: pageSize,
+                        highlights: readerState.highlightsOnPage(pageNumber),
+                        notes: readerState.notesOnPage(pageNumber),
+                        isHighlightMode: _isHighlightMode,
+                        activeHighlightColor: _activeHighlightColor,
+                        onHighlightCreated: (normalizedRect) {
+                          ref
+                              .read(readerProvider(widget.book).notifier)
+                              .addHighlight(
+                                pageNumber: pageNumber,
+                                normalizedRect: normalizedRect,
+                                color: _activeHighlightColor,
+                              );
+                        },
+                        onHighlightTap: _handleHighlightTap,
+                        onNoteCreateRequested: (normalizedPos) {
+                          _handleCreateOrEditNote(
+                            pageNumber: pageNumber,
+                            normalizedPos: normalizedPos,
+                          );
+                        },
+                        onNoteTap: (note) {
+                          _handleCreateOrEditNote(
+                            pageNumber: note.pageNumber,
+                            normalizedPos: Offset(note.x, note.y),
+                            existingNote: note,
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+
+            // Top AppBar + Optional Highlight Palette Bar
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                ignoring: !showTopChrome,
+                child: AnimatedOpacity(
+                  opacity: showTopChrome ? 1.0 : 0.0,
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  child: AnimatedSlide(
+                    offset: showTopChrome
+                        ? Offset.zero
+                        : const Offset(0, -0.25),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            // Soft gradient fade that blends into the page
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                theme.colorScheme.surface.withValues(
+                                  alpha: 0.85,
+                                ),
+                                theme.colorScheme.surface.withValues(
+                                  alpha: 0.0,
+                                ),
+                              ],
+                            ),
+                          ),
+                          child: SafeArea(
+                            bottom: false,
+                            child: SizedBox(
+                              height: kToolbarHeight,
+                              child: Row(
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.chevron_left),
+                                    tooltip: 'Kembali',
+                                    onPressed: () => Navigator.pop(context),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      widget.book.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: _isHighlightMode
+                                        ? 'Keluar Mode Highlight'
+                                        : 'Mode Highlight',
+                                    icon: Icon(
+                                      Icons.border_color_outlined,
+                                      size: 20,
+                                      color: _isHighlightMode
+                                          ? _activeHighlightColor.solidColor
+                                          : null,
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _isHighlightMode = !_isHighlightMode;
+                                      });
+                                    },
+                                  ),
+
+                                  IconButton(
+                                    tooltip: 'Tema: ${readingTheme.label}',
+                                    icon: Icon(readingTheme.icon, size: 20),
+                                    onPressed: () {
+                                      ref
+                                          .read(themeProvider.notifier)
+                                          .cycleTheme();
+                                      ref
+                                          .read(
+                                            readerProvider(widget.book)
+                                                .notifier,
+                                          )
+                                          .showOverlayTemporarily();
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: readerState.isCurrentPageBookmarked
+                                        ? 'Hapus Bookmark'
+                                        : 'Tandai Halaman',
+                                    icon: Icon(
+                                      readerState.isCurrentPageBookmarked
+                                          ? Icons.bookmark
+                                          : Icons.bookmark_border,
+                                      color: readerState.isCurrentPageBookmarked
+                                          ? theme.colorScheme.primary
+                                          : null,
+                                    ),
+                                    onPressed: _handleBookmarkToggle,
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Daftar Isi, Thumbnail & Catatan',
+                                    icon: const Icon(Icons.menu, size: 20),
+                                    onPressed: () {
+                                      _scaffoldKey.currentState
+                                          ?.openEndDrawer();
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_isHighlightMode)
+                          _HighlightToolbar(
+                            activeColor: _activeHighlightColor,
+                            onColorSelected: (color) {
+                              setState(() {
+                                _activeHighlightColor = color;
+                              });
+                            },
+                            onDone: () {
+                              setState(() {
+                                _isHighlightMode = false;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Sleek Bottom Pill ("Halaman X dari Y") - auto-hides after 3s
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 24,
+              child: SafeArea(
+                top: false,
+                child: Center(
+                  child: IgnorePointer(
+                    ignoring: !readerState.showOverlay,
+                    child: AnimatedOpacity(
+                      opacity: readerState.showOverlay ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOut,
+                      child: AnimatedSlide(
+                        offset: readerState.showOverlay
+                            ? Offset.zero
+                            : const Offset(0, 0.35),
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOut,
+                        child: _BottomPagePill(
+                          currentPage: readerState.currentPage,
+                          pageCount: readerState.pageCount,
+                          onPrevious: readerState.currentPage > 1
+                              ? () {
+                                  ref
+                                      .read(
+                                        readerProvider(widget.book).notifier,
+                                      )
+                                      .showOverlayTemporarily();
+                                  _curlController.previousPage();
+                                }
+                              : null,
+                          onNext:
+                              readerState.currentPage < readerState.pageCount
+                              ? () {
+                                  ref
+                                      .read(
+                                        readerProvider(widget.book).notifier,
+                                      )
+                                      .showOverlayTemporarily();
+                                  _curlController.nextPage();
+                                }
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HighlightToolbar extends StatelessWidget {
+  final HighlightColor activeColor;
+  final ValueChanged<HighlightColor> onColorSelected;
+  final VoidCallback onDone;
+
+  const _HighlightToolbar({
+    required this.activeColor,
+    required this.onColorSelected,
+    required this.onDone,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Seret untuk highlight:',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 10),
+          for (final color in HighlightColor.values)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: GestureDetector(
+                onTap: () => onColorSelected(color),
+                child: Tooltip(
+                  message: color.label,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: color.solidColor,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: activeColor == color
+                            ? theme.colorScheme.onSurface
+                            : Colors.transparent,
+                        width: 2.2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: onDone,
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            child: const Text('Selesai'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BottomPagePill extends StatelessWidget {
+  final int currentPage;
+  final int pageCount;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  const _BottomPagePill({
+    required this.currentPage,
+    required this.pageCount,
+    this.onPrevious,
+    this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.chevron_left, size: 18),
+            color: onPrevious != null ? Colors.white : Colors.white30,
+            onPressed: onPrevious,
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(
+              'Halaman $currentPage dari $pageCount',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.chevron_right, size: 18),
+            color: onNext != null ? Colors.white : Colors.white30,
+            onPressed: onNext,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReaderErrorView extends StatelessWidget {
+  final String message;
+
+  const _ReaderErrorView({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+            const SizedBox(height: 16),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Kembali ke Rak Buku'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+===== lib/features/reader/services/pdf_outline_extractor.dart =====
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+/// Represents a Table of Contents (TOC) entry extracted from a PDF's outline.
+class PdfTocEntry {
+  final String title;
+  final int pageNumber;
+  final int depth;
+
+  const PdfTocEntry({
+    required this.title,
+    required this.pageNumber,
+    this.depth = 0,
+  });
+}
+
+/// Best-effort offline PDF `/Outlines` parser.
+/// Since `pdfx` 2.6.0 does not expose `FPDF_Bookmark` APIs directly,
+/// this scans uncompressed PDF object dictionaries for `/Outlines` trees
+/// and maps destination page object references to 1-based page numbers.
+class PdfOutlineExtractor {
+  PdfOutlineExtractor._();
+
+  /// Extracts the TOC on a background isolate so reading the whole PDF and
+  /// running heavy RegExp scans never blocks the UI thread (e.g. the reader
+  /// opening animation or the drawer slide-in).
+  static Future<List<PdfTocEntry>> extractToc(String filePath) async {
+    try {
+      return await Isolate.run(() => _extractTocSync(filePath));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Synchronous implementation executed inside [Isolate.run].
+  static List<PdfTocEntry> _extractTocSync(String filePath) {
+    try {
+      final file = File(filePath);
+      if (!file.existsSync()) return const [];
+
+      // Skip excessively large files (>50MB) to keep drawer snappy.
+      final length = file.lengthSync();
+      if (length > 50 * 1024 * 1024) return const [];
+
+      final bytes = file.readAsBytesSync();
+      final raw = latin1.decode(bytes, allowInvalid: true);
+
+      // Index all top-level PDF objects: `N G obj ... endobj`.
+      final objectBodies = <int, String>{};
+      final objRegex = RegExp(
+        r'(\d+)\s+\d+\s+obj\b([\s\S]*?)endobj',
+        multiLine: true,
+      );
+      for (final m in objRegex.allMatches(raw)) {
+        final objId = int.tryParse(m.group(1) ?? '');
+        final body = m.group(2);
+        if (objId != null && body != null) {
+          objectBodies[objId] = body;
+        }
+      }
+
+      if (objectBodies.isEmpty) return const [];
+
+      // Build ordered page object ID -> 1-based page number map.
+      final pageNumberByObjId = _buildPageNumberMap(objectBodies);
+
+      // Locate `/Outlines N 0 R` in the `/Catalog` object.
+      int? outlinesObjId;
+      for (final body in objectBodies.values) {
+        if (body.contains('/Type') && body.contains('/Catalog')) {
+          final match = RegExp(r'/Outlines\s+(\d+)\s+\d+\s+R').firstMatch(body);
+          if (match != null) {
+            outlinesObjId = int.tryParse(match.group(1) ?? '');
+            break;
+          }
+        }
+      }
+
+      if (outlinesObjId == null) return const [];
+      final outlinesRoot = objectBodies[outlinesObjId];
+      if (outlinesRoot == null) return const [];
+
+      final firstMatch =
+          RegExp(r'/First\s+(\d+)\s+\d+\s+R').firstMatch(outlinesRoot);
+      final firstId = int.tryParse(firstMatch?.group(1) ?? '');
+      if (firstId == null) return const [];
+
+      final entries = <PdfTocEntry>[];
+      final visited = <int>{};
+      _walkOutlineNode(
+        objId: firstId,
+        depth: 0,
+        objectBodies: objectBodies,
+        pageNumberByObjId: pageNumberByObjId,
+        visited: visited,
+        out: entries,
+      );
+
+      return entries;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Map<int, int> _buildPageNumberMap(Map<int, String> objectBodies) {
+    int? pagesRootId;
+    for (final entry in objectBodies.entries) {
+      if (entry.value.contains('/Catalog')) {
+        final match =
+            RegExp(r'/Pages\s+(\d+)\s+\d+\s+R').firstMatch(entry.value);
+        if (match != null) {
+          pagesRootId = int.tryParse(match.group(1) ?? '');
+          break;
+        }
+      }
+    }
+
+    final orderedPageIds = <int>[];
+    if (pagesRootId != null) {
+      _collectPageIds(pagesRootId, objectBodies, orderedPageIds, <int>{});
+    }
+
+    final map = <int, int>{};
+    for (var i = 0; i < orderedPageIds.length; i++) {
+      map[orderedPageIds[i]] = i + 1;
+    }
+    return map;
+  }
+
+  static void _collectPageIds(
+    int nodeId,
+    Map<int, String> objectBodies,
+    List<int> out,
+    Set<int> visited,
+  ) {
+    if (!visited.add(nodeId) || out.length > 5000) return;
+    final body = objectBodies[nodeId];
+    if (body == null) return;
+
+    final kidsMatch = RegExp(r'/Kids\s*\[([\s\S]*?)\]').firstMatch(body);
+    if (kidsMatch != null) {
+      final refMatches =
+          RegExp(r'(\d+)\s+\d+\s+R').allMatches(kidsMatch.group(1) ?? '');
+      for (final ref in refMatches) {
+        final childId = int.tryParse(ref.group(1) ?? '');
+        if (childId != null) {
+          _collectPageIds(childId, objectBodies, out, visited);
+        }
+      }
+    } else if (body.contains('/Page')) {
+      out.add(nodeId);
+    }
+  }
+
+  static void _walkOutlineNode({
+    required int objId,
+    required int depth,
+    required Map<int, String> objectBodies,
+    required Map<int, int> pageNumberByObjId,
+    required Set<int> visited,
+    required List<PdfTocEntry> out,
+  }) {
+    int? currentId = objId;
+    while (currentId != null && out.length < 300) {
+      if (!visited.add(currentId)) break;
+      final body = objectBodies[currentId];
+      if (body == null) break;
+
+      final title = _extractTitle(body);
+      final targetPage = _extractTargetPage(body, pageNumberByObjId);
+
+      if (title != null && targetPage != null) {
+        out.add(PdfTocEntry(
+          title: title,
+          pageNumber: targetPage,
+          depth: depth.clamp(0, 3),
+        ));
+      }
+
+      // Recurse into child outline entries.
+      final firstChildMatch =
+          RegExp(r'/First\s+(\d+)\s+\d+\s+R').firstMatch(body);
+      final firstChildId = int.tryParse(firstChildMatch?.group(1) ?? '');
+      if (firstChildId != null) {
+        _walkOutlineNode(
+          objId: firstChildId,
+          depth: depth + 1,
+          objectBodies: objectBodies,
+          pageNumberByObjId: pageNumberByObjId,
+          visited: visited,
+          out: out,
+        );
+      }
+
+      // Advance to next sibling.
+      final nextMatch = RegExp(r'/Next\s+(\d+)\s+\d+\s+R').firstMatch(body);
+      currentId = int.tryParse(nextMatch?.group(1) ?? '');
+    }
+  }
+
+  static String? _extractTitle(String body) {
+    final match = RegExp(r'/Title\s*\(([^)]{1,200})\)').firstMatch(body);
+    if (match == null) return null;
+    var raw = match.group(1);
+    if (raw == null) return null;
+
+    if (raw.startsWith('\u00FE\u00FF')) {
+      final units = raw.codeUnits;
+      if (units.length >= 4 && units.length.isEven) {
+        final chars = <int>[];
+        for (var i = 2; i < units.length; i += 2) {
+          chars.add((units[i] << 8) | units[i + 1]);
+        }
+        raw = String.fromCharCodes(chars);
+      } else {
+        return null;
+      }
+    }
+
+    final cleaned = raw
+        .replaceAll(r'\(', '(')
+        .replaceAll(r'\)', ')')
+        .replaceAll(r'\\', r'\')
+        .replaceAll(RegExp(r'[\x00-\x1F]'), ' ')
+        .trim();
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  static int? _extractTargetPage(
+    String body,
+    Map<int, int> pageNumberByObjId,
+  ) {
+    // Match `/Dest [N 0 R ...]` or `/D [N 0 R ...]`.
+    final destMatch =
+        RegExp(r'/(?:Dest|D)\s*\[\s*(\d+)\s+\d+\s+R').firstMatch(body);
+    final refId = int.tryParse(destMatch?.group(1) ?? '');
+    if (refId != null && pageNumberByObjId.containsKey(refId)) {
+      return pageNumberByObjId[refId];
+    }
+    return null;
+  }
+}
+
+
+===== lib/features/reader/services/pdf_page_preloader.dart =====
+import 'dart:async';
+import 'dart:collection';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/widgets.dart';
+import 'package:pdfx/pdfx.dart';
+
+/// Manages the lifecycle of a [PdfDocument] and pre-renders surrounding pages
+/// (previous, current, next, and nearby buffer pages) into an LRU memory cache.
+///
+/// All PDFium rendering calls are serialized through an async queue to avoid
+/// concurrent native calls on the same document handle.
+///
+/// Listeners are notified ONLY for structural state changes (document ready /
+/// open error). Background page renders complete silently: each
+/// [PdfPageView] awaits its own [ensurePageRendered] future, so finishing a
+/// buffer page never forces a full [ReaderScreen] rebuild mid-animation.
+class PdfPagePreloader extends ChangeNotifier {
+  /// Upper bound for rendered page width in physical pixels. 1440px stays crisp
+  /// on 2K panels while cutting RGBA decode memory ~55% vs 2160px.
+  static const double maxRenderWidthPx = 1440.0;
+  static const double minRenderWidthPx = 480.0;
+  final String filePath;
+  final int maxCacheEntries;
+
+  PdfDocument? _document;
+  bool _isDisposed = false;
+  bool _isReady = false;
+  String? _error;
+
+  /// LRU cache mapping 1-based page numbers to rendered full-res PNG bytes.
+  final LinkedHashMap<int, Uint8List> _cache = LinkedHashMap<int, Uint8List>();
+
+  /// Separate lightweight cache for Drawer thumbnails (JPEG bytes).
+  final LinkedHashMap<int, Uint8List> _thumbnailCache =
+      LinkedHashMap<int, Uint8List>();
+
+  /// Cached `width / height` aspect ratios per 1-based page number.
+  final Map<int, double> _aspectRatios = <int, double>{};
+
+  /// Tracks in-flight page render futures so duplicate requests coalesce.
+  final Map<int, Future<Uint8List?>> _inFlight = <int, Future<Uint8List?>>{};
+  final Map<int, Future<Uint8List?>> _inFlightThumbnails =
+      <int, Future<Uint8List?>>{};
+
+  /// Serializes all native PDFium page access.
+  Future<void> _renderQueue = Future<void>.value();
+
+  double _targetWidth = 1080;
+
+  /// Notifies listeners only while the instance is still alive.
+  void _notifyStructuralChange() {
+    if (!_isDisposed) notifyListeners();
+  }
+
+  PdfPagePreloader({
+    required this.filePath,
+    this.maxCacheEntries = 9,
+  });
+
+  bool get isReady => _isReady;
+  String? get error => _error;
+  int get pageCount => _document?.pagesCount ?? 0;
+
+  /// Opens the PDF document and warms up the initial page window.
+  Future<void> initialize({
+    required int initialPage,
+    required double renderWidthPx,
+    BuildContext? precacheContext,
+  }) async {
+    _targetWidth = renderWidthPx.clamp(minRenderWidthPx, maxRenderWidthPx);
+
+    try {
+      _document = await PdfDocument.openFile(filePath);
+      if (_isDisposed) {
+        await _document?.close();
+        return;
+      }
+      _isReady = true;
+      _notifyStructuralChange();
+
+      // Pre-render current, next, and previous pages immediately.
+      await preloadWindow(
+        initialPage,
+        precacheContext: precacheContext,
+      );
+    } catch (e) {
+      _error = 'Gagal membuka file PDF: $e';
+      _notifyStructuralChange();
+    }
+  }
+
+  /// Synchronously returns cached bytes if the page is already rendered.
+  Uint8List? getCachedBytes(int pageNumber) {
+    final bytes = _cache.remove(pageNumber);
+    if (bytes != null) {
+      // Refresh LRU recency.
+      _cache[pageNumber] = bytes;
+    }
+    return bytes;
+  }
+
+  /// Returns cached `width / height` aspect ratio for [pageNumber], if known.
+  double? getPageAspectRatio(int pageNumber) => _aspectRatios[pageNumber];
+
+  /// Synchronously returns cached thumbnail bytes for the Drawer grid.
+  Uint8List? getCachedThumbnail(int pageNumber) {
+    final bytes = _thumbnailCache.remove(pageNumber);
+    if (bytes != null) {
+      _thumbnailCache[pageNumber] = bytes;
+    }
+    return bytes;
+  }
+
+  /// Pre-renders [centerPage], `centerPage + 1`, `centerPage - 1`,
+  /// and secondary neighbors (`+2`, `-2`) so page curls stay 60/120fps.
+  Future<void> preloadWindow(
+    int centerPage, {
+    BuildContext? precacheContext,
+  }) async {
+    if (_isDisposed || _document == null) return;
+    final total = _document!.pagesCount;
+    if (total <= 0) return;
+
+    final priorityOrder = <int>[
+      centerPage,
+      centerPage + 1,
+      centerPage - 1,
+      centerPage + 2,
+      centerPage - 2,
+    ].where((p) => p >= 1 && p <= total).toList();
+
+    for (final pageNumber in priorityOrder) {
+      if (_isDisposed) return;
+      final bytes = await ensurePageRendered(pageNumber);
+      if (bytes != null &&
+          precacheContext != null &&
+          precacheContext.mounted) {
+        // Upload texture into Flutter's ImageCache ahead of the curl gesture.
+        unawaited(
+          precacheImage(MemoryImage(bytes), precacheContext).catchError((_) {}),
+        );
+      }
+    }
+  }
+
+  /// Ensures [pageNumber] (1-based) is rendered and cached.
+  Future<Uint8List?> ensurePageRendered(int pageNumber) {
+    if (_isDisposed || _document == null) return Future.value(null);
+    if (pageNumber < 1 || pageNumber > _document!.pagesCount) {
+      return Future.value(null);
+    }
+
+    final cached = getCachedBytes(pageNumber);
+    if (cached != null) return Future.value(cached);
+
+    final existingFuture = _inFlight[pageNumber];
+    if (existingFuture != null) return existingFuture;
+
+    final completer = Completer<Uint8List?>();
+    _inFlight[pageNumber] = completer.future;
+
+    _renderQueue = _renderQueue.then((_) async {
+      try {
+        if (_isDisposed || _document == null) {
+          completer.complete(null);
+          return;
+        }
+
+        // Double check cache in case it arrived while queued.
+        final alreadyCached = _cache[pageNumber];
+        if (alreadyCached != null) {
+          completer.complete(alreadyCached);
+          return;
+        }
+
+        final bytes = await _renderSinglePage(pageNumber);
+        if (!_isDisposed && bytes != null) {
+          // Silent cache fill: no notifyListeners() to avoid rebuilding
+          // the whole ReaderScreen whenever a buffer page finishes.
+          _putCache(pageNumber, bytes);
+        }
+        completer.complete(bytes);
+      } catch (e) {
+        completer.complete(null);
+      } finally {
+        _inFlight.remove(pageNumber);
+      }
+    });
+
+    return completer.future;
+  }
+
+  Future<Uint8List?> _renderSinglePage(int pageNumber) async {
+    final doc = _document;
+    if (doc == null || _isDisposed) return null;
+
+    PdfPage? page;
+    try {
+      page = await doc.getPage(pageNumber);
+      _aspectRatios[pageNumber] = page.width / math.max(1.0, page.height);
+      final aspect = page.height / math.max(1.0, page.width);
+      final width = _targetWidth;
+      final height = width * aspect;
+
+      final rendered = await page.render(
+        width: width,
+        height: height,
+        format: PdfPageImageFormat.png,
+        backgroundColor: '#FFFFFF',
+      );
+      return rendered?.bytes;
+    } finally {
+      await page?.close();
+    }
+  }
+
+  /// Renders a lightweight thumbnail for the Reader Drawer's Thumbnails tab.
+  Future<Uint8List?> ensureThumbnailRendered(int pageNumber) {
+    if (_isDisposed || _document == null) return Future.value(null);
+    if (pageNumber < 1 || pageNumber > _document!.pagesCount) {
+      return Future.value(null);
+    }
+
+    final cached = getCachedThumbnail(pageNumber);
+    if (cached != null) return Future.value(cached);
+
+    final existing = _inFlightThumbnails[pageNumber];
+    if (existing != null) return existing;
+
+    final completer = Completer<Uint8List?>();
+    _inFlightThumbnails[pageNumber] = completer.future;
+
+    _renderQueue = _renderQueue.then((_) async {
+      try {
+        if (_isDisposed || _document == null) {
+          completer.complete(null);
+          return;
+        }
+        final already = _thumbnailCache[pageNumber];
+        if (already != null) {
+          completer.complete(already);
+          return;
+        }
+
+        PdfPage? page;
+        try {
+          page = await _document!.getPage(pageNumber);
+          _aspectRatios[pageNumber] ??=
+              page.width / math.max(1.0, page.height);
+          const thumbWidth = 240.0;
+          final thumbHeight =
+              thumbWidth * (page.height / math.max(1.0, page.width));
+          final rendered = await page.render(
+            width: thumbWidth,
+            height: thumbHeight,
+            format: PdfPageImageFormat.jpeg,
+            backgroundColor: '#FFFFFF',
+          );
+          final bytes = rendered?.bytes;
+          if (!_isDisposed && bytes != null) {
+            _thumbnailCache.remove(pageNumber);
+            _thumbnailCache[pageNumber] = bytes;
+            while (_thumbnailCache.length > 48) {
+              _thumbnailCache.remove(_thumbnailCache.keys.first);
+            }
+          }
+          completer.complete(bytes);
+        } finally {
+          await page?.close();
+        }
+      } catch (_) {
+        completer.complete(null);
+      } finally {
+        _inFlightThumbnails.remove(pageNumber);
+      }
+    });
+
+    return completer.future;
+  }
+
+  void _putCache(int pageNumber, Uint8List bytes) {
+    _cache.remove(pageNumber);
+    _cache[pageNumber] = bytes;
+
+    while (_cache.length > maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    _cache.clear();
+    _thumbnailCache.clear();
+    _aspectRatios.clear();
+    _inFlight.clear();
+    _inFlightThumbnails.clear();
+    final doc = _document;
+    _document = null;
+    if (doc != null) {
+      unawaited(doc.close().catchError((_) {}));
+    }
+    super.dispose();
+  }
+}
+
+
+===== lib/features/reader/widgets/annotation_layer.dart =====
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/material.dart';
+
+import '../../../models/highlight.dart';
+import '../../../models/note.dart';
+
+/// Transparent annotation overlay rendered directly on top of a PDF page.
+/// Supports:
+/// - Drawing semi-transparent rectangular highlights (Amber, Sage, Rose, Sky)
+///   when [isHighlightMode] is enabled.
+/// - Long-pressing anywhere on the page to drop a Margin Note Pin.
+/// - Tapping an existing Note Pin to view/edit/delete the note in a bottom sheet.
+class AnnotationLayer extends StatefulWidget {
+  final Size pageSize;
+  final List<Highlight> highlights;
+  final List<Note> notes;
+  final bool isHighlightMode;
+  final HighlightColor activeHighlightColor;
+  final ValueChanged<Rect> onHighlightCreated;
+  final ValueChanged<Highlight> onHighlightTap;
+  final ValueChanged<Offset> onNoteCreateRequested;
+  final ValueChanged<Note> onNoteTap;
+
+  const AnnotationLayer({
+    super.key,
+    required this.pageSize,
+    required this.highlights,
+    required this.notes,
+    required this.isHighlightMode,
+    required this.activeHighlightColor,
+    required this.onHighlightCreated,
+    required this.onHighlightTap,
+    required this.onNoteCreateRequested,
+    required this.onNoteTap,
+  });
+
+  @override
+  State<AnnotationLayer> createState() => _AnnotationLayerState();
+}
+
+class _AnnotationLayerState extends State<AnnotationLayer> {
+  Offset? _dragStart;
+  Offset? _dragCurrent;
+
+  Rect? get _activeDragRect {
+    if (_dragStart == null || _dragCurrent == null) return null;
+    return Rect.fromPoints(_dragStart!, _dragCurrent!);
+  }
+
+  Offset _normalizeOffset(Offset local) {
+    final w = math.max(1.0, widget.pageSize.width);
+    final h = math.max(1.0, widget.pageSize.height);
+    return Offset(
+      (local.dx / w).clamp(0.0, 1.0),
+      (local.dy / h).clamp(0.0, 1.0),
+    );
+  }
+
+  Rect _normalizeRect(Rect rect) {
+    final w = math.max(1.0, widget.pageSize.width);
+    final h = math.max(1.0, widget.pageSize.height);
+    final clamped = rect.intersect(Offset.zero & widget.pageSize);
+    return Rect.fromLTWH(
+      (clamped.left / w).clamp(0.0, 1.0),
+      (clamped.top / h).clamp(0.0, 1.0),
+      (clamped.width / w).clamp(0.0, 1.0),
+      (clamped.height / h).clamp(0.0, 1.0),
+    );
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    if (!widget.isHighlightMode) return;
+
+    // Allow tapping an existing highlight in highlight mode to manage/delete it.
+    final pos = details.localPosition;
+    for (final h in widget.highlights.reversed) {
+      if (h.toRect(widget.pageSize).contains(pos)) {
+        widget.onHighlightTap(h);
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: widget.isHighlightMode
+          ? HitTestBehavior.opaque
+          : HitTestBehavior.translucent,
+      onTapUp: widget.isHighlightMode ? _handleTapUp : null,
+      onPanStart: widget.isHighlightMode
+          ? (details) {
+              setState(() {
+                _dragStart = details.localPosition;
+                _dragCurrent = details.localPosition;
+              });
+            }
+          : null,
+      onPanUpdate: widget.isHighlightMode
+          ? (details) {
+              setState(() {
+                _dragCurrent = details.localPosition;
+              });
+            }
+          : null,
+      onPanEnd: widget.isHighlightMode
+          ? (_) {
+              final rect = _activeDragRect;
+              setState(() {
+                _dragStart = null;
+                _dragCurrent = null;
+              });
+              if (rect != null && rect.width >= 10 && rect.height >= 6) {
+                widget.onHighlightCreated(_normalizeRect(rect));
+              }
+            }
+          : null,
+      onPanCancel: widget.isHighlightMode
+          ? () {
+              setState(() {
+                _dragStart = null;
+                _dragCurrent = null;
+              });
+            }
+          : null,
+      onLongPressStart: (details) {
+        widget.onNoteCreateRequested(_normalizeOffset(details.localPosition));
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Drawn & live-preview highlights
+          CustomPaint(
+            painter: _HighlightPainter(
+              highlights: widget.highlights,
+              activePreviewRect: _activeDragRect,
+              activeColor: widget.activeHighlightColor,
+            ),
+          ),
+
+          // Margin Note Pins
+          for (final note in widget.notes)
+            _PositionedNotePin(
+              note: note,
+              pageSize: widget.pageSize,
+              onTap: () => widget.onNoteTap(note),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HighlightPainter extends CustomPainter {
+  final List<Highlight> highlights;
+  final Rect? activePreviewRect;
+  final HighlightColor activeColor;
+
+  const _HighlightPainter({
+    required this.highlights,
+    required this.activePreviewRect,
+    required this.activeColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final highlight in highlights) {
+      final rect = highlight.toRect(size);
+      final paint = Paint()
+        ..color = highlight.color.fillColor
+        ..style = PaintingStyle.fill;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(rect, const Radius.circular(4)),
+        paint,
+      );
+    }
+
+    if (activePreviewRect != null) {
+      final fillPaint = Paint()
+        ..color = activeColor.fillColor
+        ..style = PaintingStyle.fill;
+      final borderPaint = Paint()
+        ..color = activeColor.solidColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5;
+
+      final rrect = RRect.fromRectAndRadius(
+        activePreviewRect!,
+        const Radius.circular(4),
+      );
+      canvas.drawRRect(rrect, fillPaint);
+      canvas.drawRRect(rrect, borderPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HighlightPainter oldDelegate) {
+    // Element-wise compare: parent rebuilds (e.g. HUD fade) create new list
+    // instances holding the same Highlight objects -> no repaint needed.
+    return !listEquals(oldDelegate.highlights, highlights) ||
+        oldDelegate.activePreviewRect != activePreviewRect ||
+        oldDelegate.activeColor != activeColor;
+  }
+}
+
+class _PositionedNotePin extends StatelessWidget {
+  final Note note;
+  final Size pageSize;
+  final VoidCallback onTap;
+
+  const _PositionedNotePin({
+    required this.note,
+    required this.pageSize,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const pinSize = 28.0;
+    final offset = note.toOffset(pageSize);
+    final left = (offset.dx - pinSize / 2)
+        .clamp(0.0, math.max(0.0, pageSize.width - pinSize))
+        .toDouble();
+    final top = (offset.dy - pinSize / 2)
+        .clamp(0.0, math.max(0.0, pageSize.height - pinSize))
+        .toDouble();
+
+    return Positioned(
+      left: left,
+      top: top,
+      child: Tooltip(
+        message: note.content,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Container(
+            width: pinSize,
+            height: pinSize,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFB300),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.28),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.sticky_note_2_outlined,
+              size: 14,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Result returned from [showNoteEditorSheet].
+class NoteEditorResult {
+  final String? content;
+  final bool deleted;
+
+  const NoteEditorResult({this.content, this.deleted = false});
+}
+
+/// Displays a modal bottom sheet for creating, editing, or deleting a margin note.
+Future<NoteEditorResult?> showNoteEditorSheet({
+  required BuildContext context,
+  required int pageNumber,
+  Note? existingNote,
+}) {
+  final controller = TextEditingController(text: existingNote?.content ?? '');
+
+  return showModalBottomSheet<NoteEditorResult>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (sheetContext) {
+      final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.sticky_note_2_outlined, size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  existingNote == null
+                      ? 'Catatan Baru · Hal. $pageNumber'
+                      : 'Edit Catatan · Hal. $pageNumber',
+                  style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const Spacer(),
+                if (existingNote != null)
+                  IconButton(
+                    tooltip: 'Hapus Catatan',
+                    icon: Icon(
+                      Icons.delete_outline,
+                      size: 18,
+                      color: Theme.of(sheetContext).colorScheme.error,
+                    ),
+                    onPressed: () {
+                      Navigator.pop(
+                        sheetContext,
+                        const NoteEditorResult(deleted: true),
+                      );
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLines: 5,
+              minLines: 3,
+              textInputAction: TextInputAction.newline,
+              decoration: InputDecoration(
+                hintText: 'Tulis catatan margin Anda di sini...',
+                filled: true,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: const Text('Batal'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  onPressed: () {
+                    final text = controller.text.trim();
+                    if (text.isEmpty) {
+                      Navigator.pop(sheetContext);
+                      return;
+                    }
+                    Navigator.pop(
+                      sheetContext,
+                      NoteEditorResult(content: text),
+                    );
+                  },
+                  icon: const Icon(Icons.check, size: 16),
+                  label: const Text('Simpan'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+
+===== lib/features/reader/widgets/page_curl_widget.dart =====
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/material.dart';
+
+/// Controller to programmatically trigger smooth page-curl turns or instant jumps.
+class PageCurlController extends ChangeNotifier {
+  _PageCurlWidgetState? _state;
+
+  void _attach(_PageCurlWidgetState state) {
+    _state = state;
+  }
+
+  void _detach(_PageCurlWidgetState state) {
+    if (_state == state) {
+      _state = null;
+    }
+  }
+
+  /// Animates a realistic forward curl to the next page.
+  Future<void> nextPage() async {
+    await _state?._animateProgrammaticTurn(forward: true);
+  }
+
+  /// Animates a realistic backward curl to the previous page.
+  Future<void> previousPage() async {
+    await _state?._animateProgrammaticTurn(forward: false);
+  }
+
+  /// Jumps immediately to [pageNumber] (1-based) without curl animation.
+  void jumpToPage(int pageNumber) {
+    _state?._jumpToPage(pageNumber);
+  }
+}
+
+/// High-performance 60/120fps Page Curl widget powered by [CustomPainter],
+/// half-plane polygon clipping, spine-constrained paper physics, and [RepaintBoundary].
+class PageCurlWidget extends StatefulWidget {
+  final int pageCount;
+  final int initialPage;
+  final PageCurlController? controller;
+  final Widget Function(BuildContext context, int pageNumber) pageBuilder;
+  final ValueChanged<int> onPageChanged;
+  final VoidCallback? onCenterTap;
+  final bool isCurlEnabled;
+
+  /// Paper backside color used for the curled flap (adapts to Light/Sepia/Dark).
+  final Color paperBackColor;
+
+  const PageCurlWidget({
+    super.key,
+    required this.pageCount,
+    this.initialPage = 1,
+    this.controller,
+    required this.pageBuilder,
+    required this.onPageChanged,
+    this.onCenterTap,
+    this.isCurlEnabled = true,
+    this.paperBackColor = const Color(0xFFF3EFE6),
+  });
+
+  @override
+  State<PageCurlWidget> createState() => _PageCurlWidgetState();
+}
+
+class _PageCurlWidgetState extends State<PageCurlWidget>
+    with SingleTickerProviderStateMixin {
+  late int _currentPage;
+  late AnimationController _animController;
+
+  /// `0` = idle, `1` = forward turn (current -> current+1), `-1` = backward turn (current-1 -> current).
+  int _turnDirection = 0;
+  bool _isDragging = false;
+  bool _willCommitTurn = false;
+
+  Size _viewportSize = Size.zero;
+  Offset _anchorCorner = Offset.zero;
+  Offset _currentPointer = Offset.zero;
+  Offset _dragStartPoint = Offset.zero;
+
+  Offset _animStartPointer = Offset.zero;
+  Offset _animEndPointer = Offset.zero;
+  double _arcLiftStrength = 0.0;
+
+  /// Page widgets built once per page number and reused for every frame of a
+  /// drag/animation. Returning the *same* widget instance lets Flutter skip the
+  /// entire subtree rebuild, so `widget.pageBuilder` is NOT invoked 120x/sec.
+  final Map<int, Widget> _pageWidgetCache = <int, Widget>{};
+
+  /// Set when the parent rebuilds mid-turn (e.g. HUD fade, new annotations).
+  /// The cache is flushed once the turn settles to avoid jank during the curl.
+  bool _pageCacheDirty = false;
+
+  /// Memoized curl geometry; recomputed only when pointer/anchor/size change.
+  /// Painters & clipper compare by identity, so unrelated rebuilds don't repaint.
+  _PageCurlGeometry? _geometry;
+  Offset _geometryAnchor = Offset.zero;
+  Offset _geometryPointer = Offset.zero;
+  Size _geometrySize = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentPage =
+        widget.initialPage.clamp(1, math.max(1, widget.pageCount)).toInt();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 340),
+    )..addListener(_onAnimationTick);
+
+    widget.controller?._attach(this);
+  }
+
+  @override
+  void didUpdateWidget(covariant PageCurlWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?._detach(this);
+      widget.controller?._attach(this);
+    }
+    if (widget.pageCount != oldWidget.pageCount && _currentPage > widget.pageCount) {
+      _currentPage = math.max(1, widget.pageCount);
+    }
+
+    // Parent rebuilt with a new pageBuilder closure (theme/annotations/HUD).
+    // Never rebuild page subtrees mid-curl; defer until the turn settles.
+    if (_turnDirection != 0) {
+      _pageCacheDirty = true;
+    } else {
+      _pageWidgetCache.clear();
+    }
+  }
+
+  /// Returns the cached page widget for [pageNumber], building it only once.
+  Widget _pageFor(BuildContext context, int pageNumber) {
+    return _pageWidgetCache.putIfAbsent(
+      pageNumber,
+      () => widget.pageBuilder(context, pageNumber),
+    );
+  }
+
+  /// Called whenever a turn fully settles (committed or snapped back).
+  void _resetTurnState() {
+    _turnDirection = 0;
+    _willCommitTurn = false;
+    _arcLiftStrength = 0.0;
+    _geometry = null;
+    if (_pageCacheDirty) {
+      _pageWidgetCache.clear();
+      _pageCacheDirty = false;
+    }
+  }
+
+  _PageCurlGeometry _resolveGeometry() {
+    final cached = _geometry;
+    if (cached != null &&
+        _geometryPointer == _currentPointer &&
+        _geometryAnchor == _anchorCorner &&
+        _geometrySize == _viewportSize) {
+      return cached;
+    }
+    _geometryPointer = _currentPointer;
+    _geometryAnchor = _anchorCorner;
+    _geometrySize = _viewportSize;
+    return _geometry = _PageCurlGeometry.compute(
+      size: _viewportSize,
+      anchor: _anchorCorner,
+      pointer: _currentPointer,
+    );
+  }
+
+  @override
+  void dispose() {
+    widget.controller?._detach(this);
+    _animController.removeListener(_onAnimationTick);
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _jumpToPage(int pageNumber) {
+    final target = pageNumber.clamp(1, math.max(1, widget.pageCount)).toInt();
+    if (target == _currentPage && _turnDirection == 0) return;
+
+    _animController.stop();
+    setState(() {
+      _resetTurnState();
+      _isDragging = false;
+      _currentPage = target;
+    });
+    widget.onPageChanged(target);
+  }
+
+  void _onAnimationTick() {
+    if (_viewportSize.isEmpty || _turnDirection == 0) return;
+
+    final curved = Curves.easeOutCubic.transform(_animController.value);
+    var lerped = Offset.lerp(_animStartPointer, _animEndPointer, curved)!;
+
+    // Add subtle parabolic arc lift during programmatic / release turns
+    // so the corner sweeps gracefully like real paper.
+    if (_arcLiftStrength != 0.0) {
+      final arch = math.sin(curved * math.pi) * _arcLiftStrength;
+      lerped = Offset(lerped.dx, lerped.dy - arch);
+    }
+
+    setState(() {
+      _currentPointer = _constrainToSpine(
+        lerped,
+        _anchorCorner,
+        _viewportSize,
+      );
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Touch / Drag Gesture Physics
+  // ---------------------------------------------------------------------------
+
+  void _handleDragStart(DragStartDetails details) {
+    if (!widget.isCurlEnabled || _viewportSize.isEmpty) return;
+    if (_animController.isAnimating) return;
+
+    final local = details.localPosition;
+    _dragStartPoint = local;
+
+    // Decide initial turn direction if starting near left or right margin.
+    // If starting in the middle, direction will lock on the first drag delta.
+    if (local.dx < _viewportSize.width * 0.25 && _currentPage > 1) {
+      _beginTurn(direction: -1, touchPoint: local);
+    } else if (local.dx > _viewportSize.width * 0.75 &&
+        _currentPage < widget.pageCount) {
+      _beginTurn(direction: 1, touchPoint: local);
+    }
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    if (!widget.isCurlEnabled || _viewportSize.isEmpty) return;
+    final local = details.localPosition;
+
+    // Lock direction lazily if user started dragging from the center area.
+    if (_turnDirection == 0) {
+      final dx = local.dx - _dragStartPoint.dx;
+      if (dx.abs() < 6) return;
+
+      if (dx < 0 && _currentPage < widget.pageCount) {
+        _beginTurn(direction: 1, touchPoint: _dragStartPoint);
+      } else if (dx > 0 && _currentPage > 1) {
+        _beginTurn(direction: -1, touchPoint: _dragStartPoint);
+      } else {
+        return;
+      }
+    }
+
+    final w = _viewportSize.width;
+    final h = _viewportSize.height;
+
+    double rawX;
+    if (_turnDirection == 1) {
+      // Forward peel: finger moving left moves corner P from +W toward -W.
+      final deltaLeft = _dragStartPoint.dx - local.dx;
+      rawX = (w - deltaLeft * 1.9).clamp(-w, w);
+    } else {
+      // Backward peel: finger moving right moves corner P from -W toward +W.
+      final deltaRight = local.dx - _dragStartPoint.dx;
+      rawX = (-w + deltaRight * 1.9).clamp(-w, w);
+    }
+
+    final verticalOffset = (local.dy - _dragStartPoint.dy) * 0.65;
+    final rawY = (_anchorCorner.dy + verticalOffset).clamp(-h * 0.25, h * 1.25);
+
+    setState(() {
+      _currentPointer = _constrainToSpine(
+        Offset(rawX, rawY),
+        _anchorCorner,
+        _viewportSize,
+      );
+    });
+  }
+
+  void _handleDragEnd(DragEndDetails details) {
+    if (!_isDragging || _turnDirection == 0) return;
+
+    final w = _viewportSize.width;
+    final vx = details.velocity.pixelsPerSecond.dx;
+    final progress = ((w - _currentPointer.dx) / (2 * w)).clamp(0.0, 1.0);
+
+    bool commit;
+    if (_turnDirection == 1) {
+      // Forward turn: commit if dragged past 32% or flung leftward.
+      commit = vx < -420 || (vx <= 200 && progress > 0.32);
+    } else {
+      // Backward turn: commit if pulled back past 68% toward flat or flung rightward.
+      commit = vx > 420 || (vx >= -200 && progress < 0.68);
+    }
+
+    _finishTurnAnimation(commit: commit);
+  }
+
+  void _handleDragCancel() {
+    if (_isDragging && _turnDirection != 0) {
+      _finishTurnAnimation(commit: false);
+    }
+  }
+
+  void _beginTurn({required int direction, required Offset touchPoint}) {
+    final w = _viewportSize.width;
+    final h = _viewportSize.height;
+    final isBottomHalf = touchPoint.dy >= h * 0.5;
+    final anchorY = isBottomHalf ? h : 0.0;
+
+    setState(() {
+      _turnDirection = direction;
+      _isDragging = true;
+      _anchorCorner = Offset(w, anchorY);
+      _currentPointer = direction == 1 ? Offset(w, anchorY) : Offset(-w, anchorY);
+    });
+  }
+
+  Future<void> _finishTurnAnimation({required bool commit}) async {
+    if (_viewportSize.isEmpty || _turnDirection == 0) return;
+
+    final w = _viewportSize.width;
+    final targetX = _turnDirection == 1
+        ? (commit ? -w : w)
+        : (commit ? w : -w);
+
+    _isDragging = false;
+    _willCommitTurn = commit;
+    _animStartPointer = _currentPointer;
+    _animEndPointer = Offset(targetX, _anchorCorner.dy);
+    _arcLiftStrength = (_anchorCorner.dy > 0 ? 1.0 : -1.0) * 18.0;
+
+    final remainingFraction =
+        ((_animEndPointer.dx - _animStartPointer.dx).abs() / (2 * w))
+            .clamp(0.2, 1.0);
+    _animController.duration = Duration(
+      milliseconds: (180 + remainingFraction * 200).round(),
+    );
+
+    await _animController.forward(from: 0.0);
+    if (!mounted) return;
+
+    final committedDirection = _turnDirection;
+    final didCommit = _willCommitTurn;
+
+    setState(() {
+      if (didCommit) {
+        _currentPage = (_currentPage + committedDirection)
+            .clamp(1, widget.pageCount)
+            .toInt();
+      }
+      _resetTurnState();
+    });
+
+    if (didCommit) {
+      widget.onPageChanged(_currentPage);
+    }
+  }
+
+  Future<void> _animateProgrammaticTurn({required bool forward}) async {
+    if (!mounted || _viewportSize.isEmpty) return;
+    if (_animController.isAnimating || _isDragging) return;
+
+    if (forward && _currentPage >= widget.pageCount) return;
+    if (!forward && _currentPage <= 1) return;
+
+    final w = _viewportSize.width;
+    final h = _viewportSize.height;
+    final direction = forward ? 1 : -1;
+    final anchor = Offset(w, h);
+
+    setState(() {
+      _turnDirection = direction;
+      _isDragging = false;
+      _willCommitTurn = true;
+      _anchorCorner = anchor;
+      _currentPointer = forward ? Offset(w, h) : Offset(-w, h);
+    });
+
+    _animStartPointer = _currentPointer;
+    _animEndPointer = forward ? Offset(-w, h) : Offset(w, h);
+    _arcLiftStrength = h * 0.12;
+    _animController.duration = const Duration(milliseconds: 380);
+
+    await _animController.forward(from: 0.0);
+    if (!mounted) return;
+
+    setState(() {
+      _currentPage =
+          (_currentPage + direction).clamp(1, widget.pageCount).toInt();
+      _resetTurnState();
+    });
+
+    widget.onPageChanged(_currentPage);
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    if (_viewportSize.isEmpty || _animController.isAnimating) return;
+
+    final xRatio = details.localPosition.dx / _viewportSize.width;
+    if (xRatio < 0.18 && _currentPage > 1) {
+      _animateProgrammaticTurn(forward: false);
+    } else if (xRatio > 0.82 && _currentPage < widget.pageCount) {
+      _animateProgrammaticTurn(forward: true);
+    } else {
+      widget.onCenterTap?.call();
+    }
+  }
+
+  /// Ensures the dragged corner never tears away from the left book spine (x = 0).
+  /// Projects [pointer] onto the intersection of two spine circles:
+  /// 1) Circle around `(0, anchor.dy)` with radius `W`
+  /// 2) Circle around `(0, H - anchor.dy)` with radius `hypot(W, H)`
+  Offset _constrainToSpine(Offset pointer, Offset anchor, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final spinePivot = Offset(0, anchor.dy);
+    final oppositePivot = Offset(0, h - anchor.dy);
+    final maxOppositeRadius = math.sqrt(w * w + h * h);
+
+    var p = pointer;
+    for (var i = 0; i < 2; i++) {
+      final d1 = p - spinePivot;
+      if (d1.distance > w && d1.distance > 0) {
+        p = spinePivot + (d1 / d1.distance) * w;
+      }
+      final d2 = p - oppositePivot;
+      if (d2.distance > maxOppositeRadius && d2.distance > 0) {
+        p = oppositePivot + (d2 / d2.distance) * maxOppositeRadius;
+      }
+    }
+    return p;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _viewportSize = Size(constraints.maxWidth, constraints.maxHeight);
+
+        final bool isTurning = _turnDirection != 0;
+        final int topPageNumber =
+            _turnDirection == -1 ? (_currentPage - 1) : _currentPage;
+        final int? bottomPageNumber = !isTurning
+            ? null
+            : (_turnDirection == 1 ? (_currentPage + 1) : _currentPage);
+
+        final geometry = isTurning ? _resolveGeometry() : null;
+        final bool showCurlEffects =
+            geometry != null && !geometry.isFlat && !geometry.isFullyTurned;
+
+        final bool hasBottomPage = bottomPageNumber != null &&
+            bottomPageNumber >= 1 &&
+            bottomPageNumber <= widget.pageCount;
+
+        // Drop cached widgets for pages that are no longer on screen.
+        if (!_pageCacheDirty) {
+          _pageWidgetCache.removeWhere(
+            (page, _) => page != topPageNumber && page != bottomPageNumber,
+          );
+        }
+
+        // Outer RepaintBoundary isolates the curl from HUD fade/slide repaints.
+        return RepaintBoundary(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: _handleTapUp,
+            onHorizontalDragStart:
+                widget.isCurlEnabled ? _handleDragStart : null,
+            onHorizontalDragUpdate:
+                widget.isCurlEnabled ? _handleDragUpdate : null,
+            onHorizontalDragEnd: widget.isCurlEnabled ? _handleDragEnd : null,
+            onHorizontalDragCancel:
+                widget.isCurlEnabled ? _handleDragCancel : null,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Layer 1: Underlying revealed page (only mounted during a turn)
+                if (hasBottomPage)
+                  _buildPageLayer(context, bottomPageNumber, null),
+
+                // Layer 2: Cast shadow from curled page onto the underlying page
+                if (showCurlEffects)
+                  IgnorePointer(
+                    key: const ValueKey('curl_under_shadow'),
+                    child: CustomPaint(
+                      painter: _UnderlyingShadowPainter(geometry: geometry!),
+                    ),
+                  ),
+
+                // Layer 3: Active curling page clipped along the crease line
+                if (geometry == null || !geometry.isFullyTurned)
+                  _buildPageLayer(
+                    context,
+                    topPageNumber,
+                    (geometry == null || geometry.isFlat)
+                        ? null
+                        : geometry.frontPolygon,
+                  ),
+
+                // Layer 4: Curled backside flap + specular highlight + shadow
+                if (showCurlEffects)
+                  IgnorePointer(
+                    key: const ValueKey('curl_flap'),
+                    child: CustomPaint(
+                      painter: _CurledFlapPainter(
+                        geometry: geometry!,
+                        paperBackColor: widget.paperBackColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Builds a page layer with a key tied to its page number, so the same
+  /// Element/RenderObject (and its rasterized RepaintBoundary layer) is reused
+  /// when a page moves from the "bottom" slot to the "top" slot after a turn.
+  /// The widget structure stays identical whether clipped or not.
+  Widget _buildPageLayer(
+    BuildContext context,
+    int pageNumber,
+    List<Offset>? clipPolygon,
+  ) {
+    return ClipPath(
+      key: ValueKey<int>(pageNumber),
+      clipper: clipPolygon == null ? null : _PageCurlClipper(clipPolygon),
+      clipBehavior: clipPolygon == null ? Clip.none : Clip.antiAlias,
+      child: RepaintBoundary(child: _pageFor(context, pageNumber)),
+    );
+  }
+}
+
+// =============================================================================
+// Mathematical Geometry & Sutherland-Hodgman Half-Plane Clipping
+// =============================================================================
+
+class _PageCurlGeometry {
+  final bool isFlat;
+  final bool isFullyTurned;
+  final List<Offset> frontPolygon;
+  final List<Offset> backFlapPolygon;
+  final Offset foldStart;
+  final Offset foldEnd;
+  final Offset normal;
+  final double progress;
+
+  const _PageCurlGeometry({
+    required this.isFlat,
+    required this.isFullyTurned,
+    required this.frontPolygon,
+    required this.backFlapPolygon,
+    required this.foldStart,
+    required this.foldEnd,
+    required this.normal,
+    required this.progress,
+  });
+
+  factory _PageCurlGeometry.compute({
+    required Size size,
+    required Offset anchor,
+    required Offset pointer,
+  }) {
+    final w = size.width;
+    final h = size.height;
+    final delta = pointer - anchor;
+    final dist = delta.distance;
+
+    if (dist < 1.0) {
+      return const _PageCurlGeometry(
+        isFlat: true,
+        isFullyTurned: false,
+        frontPolygon: [],
+        backFlapPolygon: [],
+        foldStart: Offset.zero,
+        foldEnd: Offset.zero,
+        normal: Offset(-1, 0),
+        progress: 0.0,
+      );
+    }
+
+    final progress = ((w - pointer.dx) / (2.0 * w)).clamp(0.0, 1.0);
+    if (progress >= 0.992) {
+      return const _PageCurlGeometry(
+        isFlat: false,
+        isFullyTurned: true,
+        frontPolygon: [],
+        backFlapPolygon: [],
+        foldStart: Offset.zero,
+        foldEnd: Offset.zero,
+        normal: Offset(-1, 0),
+        progress: 1.0,
+      );
+    }
+
+    final normal = delta / dist;
+    final midpoint = (anchor + pointer) / 2.0;
+
+    final rectPoly = <Offset>[
+      Offset.zero,
+      Offset(w, 0),
+      Offset(w, h),
+      Offset(0, h),
+    ];
+
+    // Keep spine-side half-plane: (Q - midpoint) · normal >= 0
+    final frontPoly = _clipPolygon(
+      rectPoly,
+      midpoint,
+      normal,
+      keepPositive: true,
+    );
+
+    if (frontPoly.length < 3) {
+      return const _PageCurlGeometry(
+        isFlat: false,
+        isFullyTurned: true,
+        frontPolygon: [],
+        backFlapPolygon: [],
+        foldStart: Offset.zero,
+        foldEnd: Offset.zero,
+        normal: Offset(-1, 0),
+        progress: 1.0,
+      );
+    }
+
+    // Peeled corner half-plane: (Q - midpoint) · normal <= 0
+    final peeledPoly = _clipPolygon(
+      rectPoly,
+      midpoint,
+      normal,
+      keepPositive: false,
+    );
+
+    // Reflect every vertex of peeledPoly across the fold line.
+    final backFlapPoly = peeledPoly.map((q) {
+      final signedDist = _dot(q - midpoint, normal);
+      return q - normal * (2.0 * signedDist);
+    }).toList();
+
+    // Extract the two endpoints lying on the fold crease.
+    final creasePoints = <Offset>[];
+    for (final q in frontPoly) {
+      if (_dot(q - midpoint, normal).abs() < 0.5) {
+        creasePoints.add(q);
+      }
+    }
+
+    final foldStart = creasePoints.isNotEmpty ? creasePoints.first : midpoint;
+    final foldEnd = creasePoints.length >= 2 ? creasePoints.last : midpoint;
+
+    return _PageCurlGeometry(
+      isFlat: false,
+      isFullyTurned: false,
+      frontPolygon: frontPoly,
+      backFlapPolygon: backFlapPoly,
+      foldStart: foldStart,
+      foldEnd: foldEnd,
+      normal: normal,
+      progress: progress,
+    );
+  }
+
+  static double _dot(Offset a, Offset b) => a.dx * b.dx + a.dy * b.dy;
+
+  /// Clips a convex polygon against the half-plane defined by ([origin], [normal]).
+  static List<Offset> _clipPolygon(
+    List<Offset> polygon,
+    Offset origin,
+    Offset normal, {
+    required bool keepPositive,
+  }) {
+    if (polygon.isEmpty) return const [];
+    final output = <Offset>[];
+    final sign = keepPositive ? 1.0 : -1.0;
+
+    for (var i = 0; i < polygon.length; i++) {
+      final current = polygon[i];
+      final prev = polygon[(i - 1 + polygon.length) % polygon.length];
+
+      final dCurr = _dot(current - origin, normal) * sign;
+      final dPrev = _dot(prev - origin, normal) * sign;
+
+      final currInside = dCurr >= -1e-4;
+      final prevInside = dPrev >= -1e-4;
+
+      if (currInside != prevInside) {
+        final denom = dPrev - dCurr;
+        if (denom.abs() > 1e-6) {
+          final t = dPrev / denom;
+          output.add(Offset.lerp(prev, current, t.clamp(0.0, 1.0))!);
+        }
+      }
+      if (currInside) {
+        output.add(current);
+      }
+    }
+    return output;
+  }
+}
+
+class _PageCurlClipper extends CustomClipper<Path> {
+  final List<Offset> polygon;
+
+  const _PageCurlClipper(this.polygon);
+
+  @override
+  Path getClip(Size size) {
+    final path = Path();
+    if (polygon.length >= 3) {
+      path.addPolygon(polygon, true);
+    }
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _PageCurlClipper oldClipper) =>
+      !identical(oldClipper.polygon, polygon) &&
+      !listEquals(oldClipper.polygon, polygon);
+}
+
+/// Paints the realistic drop shadow cast by the lifting page onto the page underneath.
+class _UnderlyingShadowPainter extends CustomPainter {
+  final _PageCurlGeometry geometry;
+
+  const _UnderlyingShadowPainter({required this.geometry});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final creaseVector = geometry.foldEnd - geometry.foldStart;
+    if (creaseVector.distanceSquared < 1.0) return;
+
+    // Shadow fades smoothly near 0% and 100% progress.
+    final intensity = math.sin(geometry.progress * math.pi).clamp(0.0, 1.0);
+    final shadowWidth = (28.0 + 36.0 * intensity).clamp(12.0, 64.0);
+
+    // Direction away from the spine (under the lifted flap, onto next page).
+    final shadowDir = -geometry.normal;
+    final midCrease = (geometry.foldStart + geometry.foldEnd) / 2.0;
+    final gradientEnd = midCrease + shadowDir * shadowWidth;
+
+    final p1 = geometry.foldStart - creaseVector * 2.0;
+    final p2 = geometry.foldEnd + creaseVector * 2.0;
+    final p3 = p2 + shadowDir * shadowWidth;
+    final p4 = p1 + shadowDir * shadowWidth;
+
+    final shadowPath = Path()
+      ..moveTo(p1.dx, p1.dy)
+      ..lineTo(p2.dx, p2.dy)
+      ..lineTo(p3.dx, p3.dy)
+      ..lineTo(p4.dx, p4.dy)
+      ..close();
+
+    final paint = Paint()
+      ..shader = ui.Gradient.linear(
+        midCrease,
+        gradientEnd,
+        [
+          Colors.black.withValues(alpha: 0.36 * intensity),
+          Colors.black.withValues(alpha: 0.14 * intensity),
+          Colors.transparent,
+        ],
+        const [0.0, 0.38, 1.0],
+      );
+
+    canvas.drawPath(shadowPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _UnderlyingShadowPainter oldDelegate) =>
+      !identical(oldDelegate.geometry, geometry);
+}
+
+/// Paints the folded-back paper flap with realistic paper backside shading,
+/// a curved cylinder specular highlight near the crease, and soft edge shadow.
+class _CurledFlapPainter extends CustomPainter {
+  final _PageCurlGeometry geometry;
+  final Color paperBackColor;
+
+  const _CurledFlapPainter({
+    required this.geometry,
+    required this.paperBackColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (geometry.backFlapPolygon.length < 3) return;
+
+    final flapPath = Path()..addPolygon(geometry.backFlapPolygon, true);
+
+    // Furthest tip of the reflected flap along `normal` (gradient span).
+    final midCrease = (geometry.foldStart + geometry.foldEnd) / 2.0;
+    double maxProj = 24.0;
+    for (final pt in geometry.backFlapPolygon) {
+      final proj = (pt - midCrease).dx * geometry.normal.dx +
+          (pt - midCrease).dy * geometry.normal.dy;
+      if (proj > maxProj) maxProj = proj;
+    }
+    final flapTip = midCrease + geometry.normal * maxProj;
+
+    // 1. Soft elevation shadow WITHOUT GPU blur.
+    //    `canvas.drawShadow` runs a Gaussian blur pass every frame, which is
+    //    the most expensive op in the curl. Instead we fill two slightly
+    //    enlarged copies of the flap with a linear gradient (evaluated directly
+    //    in the fragment shader), approximating umbra + penumbra in O(1).
+    _paintGradientElevationShadow(canvas, midCrease, flapTip);
+
+    // 2. Paper backside gradient with subtle cylindrical crease shading.
+    final baseBack = paperBackColor;
+    final shadedCrease = Color.lerp(baseBack, Colors.black, 0.18)!;
+    final specularHighlight = Color.lerp(baseBack, Colors.white, 0.55)!;
+    final outerEdgeTint = Color.lerp(baseBack, Colors.black, 0.06)!;
+
+    final flapPaint = Paint()
+      ..shader = ui.Gradient.linear(
+        midCrease,
+        flapTip,
+        [
+          shadedCrease,
+          specularHighlight,
+          baseBack,
+          outerEdgeTint,
+        ],
+        const [0.0, 0.14, 0.45, 1.0],
+      );
+
+    canvas.drawPath(flapPath, flapPaint);
+
+    // 4. Crisp subtle paper border stroke around the flap.
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.8
+      ..color = Colors.black.withValues(alpha: 0.12);
+    canvas.drawPath(flapPath, borderPaint);
+
+    // 5. Inner crease shadow ribbon on the front side right beside the fold.
+    final creaseVector = geometry.foldEnd - geometry.foldStart;
+    if (creaseVector.distanceSquared > 1.0) {
+      const frontShadowWidth = 14.0;
+      final frontShadowEnd = midCrease + geometry.normal * frontShadowWidth;
+      final p1 = geometry.foldStart;
+      final p2 = geometry.foldEnd;
+      final p3 = p2 + geometry.normal * frontShadowWidth;
+      final p4 = p1 + geometry.normal * frontShadowWidth;
+
+      final frontCreasePath = Path()
+        ..moveTo(p1.dx, p1.dy)
+        ..lineTo(p2.dx, p2.dy)
+        ..lineTo(p3.dx, p3.dy)
+        ..lineTo(p4.dx, p4.dy)
+        ..close();
+
+      canvas.save();
+      canvas.clipPath(flapPath);
+      canvas.drawPath(
+        frontCreasePath,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            midCrease,
+            frontShadowEnd,
+            [
+              Colors.black.withValues(alpha: 0.18),
+              Colors.transparent,
+            ],
+            const [0.0, 1.0],
+          ),
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CurledFlapPainter oldDelegate) =>
+      !identical(oldDelegate.geometry, geometry) ||
+      oldDelegate.paperBackColor != paperBackColor;
+
+  void _paintGradientElevationShadow(
+    Canvas canvas,
+    Offset midCrease,
+    Offset flapTip,
+  ) {
+    final polygon = geometry.backFlapPolygon;
+    final intensity =
+        math.sin(geometry.progress * math.pi).clamp(0.25, 1.0).toDouble();
+
+    var centroid = Offset.zero;
+    for (final p in polygon) {
+      centroid += p;
+    }
+    centroid = centroid / polygon.length.toDouble();
+
+    // Light comes from the top-left, so the shadow falls down-right.
+    final lightOffset = Offset(1.5, 3.0) * intensity;
+
+    // (spread px, peak alpha): wide faint penumbra first, then tighter umbra.
+    const passes = <(double, double)>[(9.0, 0.10), (4.0, 0.16)];
+
+    for (final (spread, peakAlpha) in passes) {
+      final grown = <Offset>[];
+      for (final p in polygon) {
+        final d = p - centroid;
+        final len = d.distance;
+        final dir = len > 0 ? d / len : Offset.zero;
+        grown.add(p + dir * (spread * intensity) + lightOffset);
+      }
+
+      final paint = Paint()
+        ..isAntiAlias = true
+        ..shader = ui.Gradient.linear(
+          midCrease,
+          flapTip + geometry.normal * spread,
+          [
+            Colors.black.withValues(alpha: peakAlpha * 0.5 * intensity),
+            Colors.black.withValues(alpha: peakAlpha * intensity),
+            Colors.black.withValues(alpha: 0.0),
+          ],
+          const [0.0, 0.6, 1.0],
+        );
+
+      canvas.drawPath(Path()..addPolygon(grown, true), paint);
+    }
+  }
+}
+
+
+===== lib/features/reader/widgets/pdf_page_view.dart =====
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../services/pdf_page_preloader.dart';
+
+/// Renders a single pre-loaded PDF page inside [PageCurlWidget].
+///
+/// Performance notes:
+/// - `gaplessPlayback: true` keeps the previous frame visible while a new
+///   texture decodes, so page turns never flash blank.
+/// - `FilterQuality.low` uses single-pass bilinear sampling on the GPU, which
+///   avoids mipmap generation when a freshly decoded page texture is uploaded
+///   (a common source of micro-stutter on mid-range devices). Pages are already
+///   rendered close to the device's physical resolution, so sharpness is kept.
+class PdfPageView extends StatefulWidget {
+  final PdfPagePreloader preloader;
+  final int pageNumber;
+  final AppReadingTheme readingTheme;
+
+  /// Optional overlay builder (used for [AnnotationLayer]).
+  final Widget Function(BuildContext context, Size pageSize)? overlayBuilder;
+
+  const PdfPageView({
+    super.key,
+    required this.preloader,
+    required this.pageNumber,
+    required this.readingTheme,
+    this.overlayBuilder,
+  });
+
+  @override
+  State<PdfPageView> createState() => _PdfPageViewState();
+}
+
+class _PdfPageViewState extends State<PdfPageView> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPageBytes();
+  }
+
+  @override
+  void didUpdateWidget(covariant PdfPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pageNumber != widget.pageNumber ||
+        oldWidget.preloader != widget.preloader) {
+      _loadPageBytes();
+    }
+  }
+
+  void _loadPageBytes() {
+    final cached = widget.preloader.getCachedBytes(widget.pageNumber);
+    if (cached != null) {
+      _bytes = cached;
+      return;
+    }
+
+    _bytes = null;
+    final requestedPage = widget.pageNumber;
+    widget.preloader.ensurePageRendered(requestedPage).then((bytes) {
+      if (!mounted || bytes == null) return;
+      // Ignore stale results if this view was recycled for another page.
+      if (widget.pageNumber != requestedPage) return;
+      setState(() {
+        _bytes = bytes;
+      });
+    });
+  }
+
+  Color get _backgroundColor {
+    switch (widget.readingTheme) {
+      case AppReadingTheme.light:
+        return Colors.white;
+      case AppReadingTheme.sepia:
+        return const Color(0xFFEFE6D5);
+      case AppReadingTheme.dark:
+        return const Color(0xFF141312);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = _bytes ?? widget.preloader.getCachedBytes(widget.pageNumber);
+
+    return ColoredBox(
+      color: _backgroundColor,
+      child: SizedBox.expand(
+        child: bytes == null
+            ? const _PageLoadingPlaceholder()
+            : _buildFittedPage(bytes),
+      ),
+    );
+  }
+
+  Widget _buildFittedPage(Uint8List bytes) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pageSize = Size(constraints.maxWidth, constraints.maxHeight);
+
+        Widget pageContent = Image.memory(
+          bytes,
+          width: double.infinity,
+          height: double.infinity,
+          fit: BoxFit.fill,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.low,
+        );
+
+        // Apply warm paper tint in Sepia mode.
+        if (widget.readingTheme == AppReadingTheme.sepia) {
+          pageContent = ColorFiltered(
+            colorFilter: const ColorFilter.mode(
+              Color(0xFFF3E9D2),
+              BlendMode.multiply,
+            ),
+            child: pageContent,
+          );
+        }
+
+        if (widget.overlayBuilder == null) return pageContent;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            pageContent,
+            widget.overlayBuilder!(context, pageSize),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PageLoadingPlaceholder extends StatelessWidget {
+  const _PageLoadingPlaceholder();
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 26,
+          height: 26,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.2,
+            color: colorScheme.primary.withValues(alpha: 0.7),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Menyiapkan halaman...',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+
+===== lib/features/reader/widgets/reader_drawer.dart =====
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../models/book_record.dart';
+import '../../../models/bookmark.dart';
+import '../../../models/note.dart';
+import '../services/pdf_outline_extractor.dart';
+import '../services/pdf_page_preloader.dart';
+
+/// Slide-out Reader Drawer with 4 tabs:
+/// 1. Table of Contents (TOC)
+/// 2. Thumbnails
+/// 3. Bookmarks
+/// 4. Notes
+class ReaderDrawer extends StatefulWidget {
+  final BookRecord book;
+  final int currentPage;
+  final int pageCount;
+  final PdfPagePreloader preloader;
+  final List<Bookmark> bookmarks;
+  final List<Note> notes;
+  final ValueChanged<int> onJumpToPage;
+  final ValueChanged<String> onDeleteBookmark;
+  final ValueChanged<Note> onOpenNote;
+  final ValueChanged<String> onDeleteNote;
+
+  const ReaderDrawer({
+    super.key,
+    required this.book,
+    required this.currentPage,
+    required this.pageCount,
+    required this.preloader,
+    required this.bookmarks,
+    required this.notes,
+    required this.onJumpToPage,
+    required this.onDeleteBookmark,
+    required this.onOpenNote,
+    required this.onDeleteNote,
+  });
+
+  @override
+  State<ReaderDrawer> createState() => _ReaderDrawerState();
+}
+
+class _ReaderDrawerState extends State<ReaderDrawer> {
+  late Future<List<PdfTocEntry>> _tocFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _tocFuture = PdfOutlineExtractor.extractToc(widget.book.filePath);
+  }
+
+  void _selectPage(int pageNumber) {
+    Navigator.of(context).pop();
+    widget.onJumpToPage(pageNumber);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final drawerWidth = math.min(360.0, screenWidth * 0.86);
+    final theme = Theme.of(context);
+
+    return Drawer(
+      width: drawerWidth,
+      child: SafeArea(
+        child: DefaultTabController(
+          length: 4,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.book.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Halaman ${widget.currentPage} dari ${widget.pageCount}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 18),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 4-tab bar
+              const TabBar(
+                isScrollable: false,
+                labelPadding: EdgeInsets.symmetric(horizontal: 4),
+                tabs: [
+                  Tab(icon: Icon(Icons.toc, size: 18), text: 'TOC'),
+                  Tab(icon: Icon(Icons.grid_view_outlined, size: 18), text: 'Halaman'),
+                  Tab(icon: Icon(Icons.bookmark_border, size: 18), text: 'Markah'),
+                  Tab(icon: Icon(Icons.sticky_note_2_outlined, size: 18), text: 'Catatan'),
+                ],
+              ),
+              const Divider(height: 1),
+
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    _TocTab(
+                      tocFuture: _tocFuture,
+                      currentPage: widget.currentPage,
+                      pageCount: widget.pageCount,
+                      onSelectPage: _selectPage,
+                    ),
+                    _ThumbnailsTab(
+                      preloader: widget.preloader,
+                      pageCount: widget.pageCount,
+                      currentPage: widget.currentPage,
+                      onSelectPage: _selectPage,
+                    ),
+                    _BookmarksTab(
+                      bookmarks: widget.bookmarks,
+                      onSelectPage: _selectPage,
+                      onDelete: widget.onDeleteBookmark,
+                    ),
+                    _NotesTab(
+                      notes: widget.notes,
+                      onSelectNote: (note) {
+                        Navigator.of(context).pop();
+                        widget.onJumpToPage(note.pageNumber);
+                        widget.onOpenNote(note);
+                      },
+                      onDelete: widget.onDeleteNote,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Tab 1: Table of Contents (TOC)
+// -----------------------------------------------------------------------------
+
+class _TocTab extends StatefulWidget {
+  final Future<List<PdfTocEntry>> tocFuture;
+  final int currentPage;
+  final int pageCount;
+  final ValueChanged<int> onSelectPage;
+
+  const _TocTab({
+    required this.tocFuture,
+    required this.currentPage,
+    required this.pageCount,
+    required this.onSelectPage,
+  });
+
+  @override
+  State<_TocTab> createState() => _TocTabState();
+}
+
+class _TocTabState extends State<_TocTab> {
+  final TextEditingController _jumpController = TextEditingController();
+
+  @override
+  void dispose() {
+    _jumpController.dispose();
+    super.dispose();
+  }
+
+  void _submitJump() {
+    final parsed = int.tryParse(_jumpController.text.trim());
+    if (parsed != null && parsed >= 1 && parsed <= widget.pageCount) {
+      widget.onSelectPage(parsed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Column(
+      children: [
+        // Quick jump to page input
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _jumpController,
+                  keyboardType: TextInputType.number,
+                  onSubmitted: (_) => _submitJump(),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Lompat ke halaman (1–${widget.pageCount})',
+                    prefixIcon: const Icon(Icons.tag, size: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: _submitJump,
+                child: const Text('Buka'),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: FutureBuilder<List<PdfTocEntry>>(
+            future: widget.tocFuture,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final entries = snapshot.data ?? const [];
+              if (entries.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.toc,
+                          size: 40,
+                          color: theme.colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Daftar isi tidak tersedia di metadata PDF ini.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              return ListView.separated(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: entries.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final entry = entries[index];
+                  final isCurrent = entry.pageNumber == widget.currentPage;
+
+                  return ListTile(
+                    dense: true,
+                    selected: isCurrent,
+                    contentPadding: EdgeInsets.only(
+                      left: 16.0 + entry.depth * 14.0,
+                      right: 16.0,
+                    ),
+                    title: Text(
+                      entry.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight:
+                            entry.depth == 0 ? FontWeight.w600 : FontWeight.w400,
+                      ),
+                    ),
+                    trailing: Text(
+                      '${entry.pageNumber}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    onTap: () => widget.onSelectPage(entry.pageNumber),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Tab 2: Page Thumbnails Grid
+// -----------------------------------------------------------------------------
+
+class _ThumbnailsTab extends StatelessWidget {
+  final PdfPagePreloader preloader;
+  final int pageCount;
+  final int currentPage;
+  final ValueChanged<int> onSelectPage;
+
+  const _ThumbnailsTab({
+    required this.preloader,
+    required this.pageCount,
+    required this.currentPage,
+    required this.onSelectPage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.builder(
+      padding: const EdgeInsets.all(12),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        childAspectRatio: 0.68,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: pageCount,
+      itemBuilder: (context, index) {
+        final pageNumber = index + 1;
+        return _ThumbnailTile(
+          preloader: preloader,
+          pageNumber: pageNumber,
+          isSelected: pageNumber == currentPage,
+          onTap: () => onSelectPage(pageNumber),
+        );
+      },
+    );
+  }
+}
+
+class _ThumbnailTile extends StatefulWidget {
+  final PdfPagePreloader preloader;
+  final int pageNumber;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _ThumbnailTile({
+    required this.preloader,
+    required this.pageNumber,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  State<_ThumbnailTile> createState() => _ThumbnailTileState();
+}
+
+class _ThumbnailTileState extends State<_ThumbnailTile> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  void _load() {
+    final cached = widget.preloader.getCachedThumbnail(widget.pageNumber);
+    if (cached != null) {
+      _bytes = cached;
+      return;
+    }
+    widget.preloader.ensureThumbnailRendered(widget.pageNumber).then((bytes) {
+      if (!mounted || bytes == null) return;
+      setState(() {
+        _bytes = bytes;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return InkWell(
+      onTap: widget.onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: widget.isSelected
+                ? colorScheme.primary
+                : colorScheme.outlineVariant,
+            width: widget.isSelected ? 2.2 : 1,
+          ),
+          color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (_bytes != null)
+              Image.memory(
+                _bytes!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              )
+            else
+              Center(
+                child: Text(
+                  '${widget.pageNumber}',
+                  style: TextStyle(color: colorScheme.onSurfaceVariant),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                color: widget.isSelected
+                    ? colorScheme.primary.withValues(alpha: 0.9)
+                    : Colors.black54,
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Text(
+                  '${widget.pageNumber}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: widget.isSelected
+                        ? colorScheme.onPrimary
+                        : Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Tab 3: Bookmarks List
+// -----------------------------------------------------------------------------
+
+class _BookmarksTab extends StatelessWidget {
+  final List<Bookmark> bookmarks;
+  final ValueChanged<int> onSelectPage;
+  final ValueChanged<String> onDelete;
+
+  const _BookmarksTab({
+    required this.bookmarks,
+    required this.onSelectPage,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (bookmarks.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.bookmark_border,
+                size: 40,
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Belum ada halaman yang ditandai.\nKetuk ikon markah di kanan atas untuk menyimpan.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: bookmarks.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final bm = bookmarks[index];
+        final dt = DateTime.fromMillisecondsSinceEpoch(bm.createdAt);
+        return ListTile(
+          leading: CircleAvatar(
+            radius: 18,
+            child: Text(
+              '${bm.pageNumber}',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+          ),
+          title: Text(
+            bm.label?.isNotEmpty == true
+                ? bm.label!
+                : 'Halaman ${bm.pageNumber}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            DateFormat('dd MMM yyyy · HH:mm').format(dt),
+            style: theme.textTheme.bodySmall,
+          ),
+          trailing: IconButton(
+            icon: const Icon(Icons.delete_outline, size: 16),
+            onPressed: () => onDelete(bm.bookmarkId),
+          ),
+          onTap: () => onSelectPage(bm.pageNumber),
+        );
+      },
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Tab 4: Margin Notes List
+// -----------------------------------------------------------------------------
+
+class _NotesTab extends StatelessWidget {
+  final List<Note> notes;
+  final ValueChanged<Note> onSelectNote;
+  final ValueChanged<String> onDelete;
+
+  const _NotesTab({
+    required this.notes,
+    required this.onSelectNote,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (notes.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.sticky_note_2_outlined,
+                size: 40,
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Belum ada catatan margin.\nTekan & tahan di mana saja pada halaman untuk menambahkan catatan.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      itemCount: notes.length,
+      separatorBuilder: (_, _) => const Divider(height: 1),
+      itemBuilder: (context, index) {
+        final note = notes[index];
+        final dt = DateTime.fromMillisecondsSinceEpoch(note.updatedAt);
+
+        return ListTile(
+          leading: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFB300).withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Hal. ${note.pageNumber}',
+              style: const TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          title: Text(
+            note.content,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            DateFormat('dd MMM yyyy · HH:mm').format(dt),
+            style: theme.textTheme.bodySmall,
+          ),
+          trailing: IconButton(
+            icon: const Icon(Icons.delete_outline, size: 16),
+            onPressed: () => onDelete(note.noteId),
+          ),
+          onTap: () => onSelectNote(note),
+        );
+      },
+    );
+  }
+}
+
+
+===== lib/features/settings/providers/theme_provider.dart =====
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../core/theme/app_theme.dart';
+
+const _themePrefKey = 'lembar_reading_theme';
+
+/// Provides the initialized [SharedPreferences] instance.
+/// Overridden in `main.dart` inside `ProviderScope`.
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError('SharedPreferences must be overridden in main()');
+});
+
+/// Manages and persists the active reading theme (Light, Dark, Sepia).
+class ThemeNotifier extends Notifier<AppReadingTheme> {
+  @override
+  AppReadingTheme build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final savedName = prefs.getString(_themePrefKey);
+    return AppReadingTheme.values.firstWhere(
+      (t) => t.name == savedName,
+      orElse: () => AppReadingTheme.light,
+    );
+  }
+
+  Future<void> setTheme(AppReadingTheme theme) async {
+    state = theme;
+    final prefs = ref.read(sharedPreferencesProvider);
+    await prefs.setString(_themePrefKey, theme.name);
+  }
+
+  Future<void> cycleTheme() async {
+    await setTheme(state.next);
+  }
+}
+
+final themeProvider = NotifierProvider<ThemeNotifier, AppReadingTheme>(
+  ThemeNotifier.new,
+);
+
+
+===== lib/main.dart =====
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/theme/app_theme.dart';
+import 'features/library/screens/library_screen.dart';
+import 'features/settings/providers/theme_provider.dart';
+import 'services/database_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize offline-first Isar database and theme persistence in parallel.
+  final results = await Future.wait([
+    DatabaseService.initialize(),
+    SharedPreferences.getInstance(),
+  ]);
+  final prefs = results[1] as SharedPreferences;
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+      ],
+      child: const LembarApp(),
+    ),
+  );
+}
+
+class LembarApp extends ConsumerWidget {
+  const LembarApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final readingTheme = ref.watch(themeProvider);
+
+    return MaterialApp(
+      title: 'Lembar',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.fromReadingTheme(readingTheme),
+      home: const LibraryScreen(),
+    );
+  }
+}
+
+
+===== lib/models/bookmark.dart =====
+import 'package:isar/isar.dart';
+
+part 'bookmark.g.dart';
+
+/// Represents a bookmarked page in a book.
+/// Uses a composite unique index on (bookId, pageNumber) to prevent duplicates.
+@collection
+class Bookmark {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, replace: true)
+  late String bookmarkId;
+
+  @Index(
+    composite: [CompositeIndex('pageNumber')],
+    unique: true,
+    replace: true,
+  )
+  late String bookId;
+
+  /// 1-based bookmarked page number.
+  late int pageNumber;
+
+  /// Optional user-defined label or chapter title for the bookmark.
+  String? label;
+
+  /// Unix timestamp (milliseconds) when created.
+  late int createdAt;
+
+  Bookmark({
+    this.id = Isar.autoIncrement,
+    required this.bookmarkId,
+    required this.bookId,
+    required this.pageNumber,
+    this.label,
+    required this.createdAt,
+  });
+
+  Bookmark copyWith({
+    Id? id,
+    String? bookmarkId,
+    String? bookId,
+    int? pageNumber,
+    String? label,
+    int? createdAt,
+  }) {
+    return Bookmark(
+      id: id ?? this.id,
+      bookmarkId: bookmarkId ?? this.bookmarkId,
+      bookId: bookId ?? this.bookId,
+      pageNumber: pageNumber ?? this.pageNumber,
+      label: label ?? this.label,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+}
+
+
+===== lib/models/book_record.dart =====
+import 'package:isar/isar.dart';
+
+part 'book_record.g.dart';
+
+/// Represents an imported PDF book stored in the local Isar database.
+@collection
+class BookRecord {
+  Id id = Isar.autoIncrement;
+
+  /// Unique application-level identifier (e.g., UUID or timestamp-based ID).
+  @Index(unique: true, replace: true)
+  late String bookId;
+
+  late String title;
+  late String author;
+
+  /// Absolute path to the copied PDF file inside the app's documents directory.
+  late String filePath;
+
+  /// Original file name (e.g., "clean_architecture.pdf").
+  late String fileName;
+
+  /// File size in bytes.
+  late int fileSize;
+
+  /// Total number of pages in the PDF.
+  late int pageCount;
+
+  /// Last read page (1-based index).
+  int currentPage = 1;
+
+  /// Path to the extracted page-1 cover thumbnail image, if generated.
+  String? coverImagePath;
+
+  /// Unix timestamp (milliseconds) when the book was imported.
+  late int addedAt;
+
+  /// Unix timestamp (milliseconds) when the book was last opened.
+  @Index()
+  late int lastOpenedAt;
+
+  bool isSample = false;
+
+  BookRecord({
+    this.id = Isar.autoIncrement,
+    required this.bookId,
+    required this.title,
+    required this.author,
+    required this.filePath,
+    required this.fileName,
+    required this.fileSize,
+    required this.pageCount,
+    this.currentPage = 1,
+    this.coverImagePath,
+    required this.addedAt,
+    required this.lastOpenedAt,
+    this.isSample = false,
+  });
+
+  /// Returns a human-readable file size (e.g., "2.4 MB").
+  @ignore
+  String get formattedFileSize {
+    if (fileSize < 1024) return '$fileSize B';
+    if (fileSize < 1024 * 1024) {
+      return '${(fileSize / 1024).toStringAsFixed(1)} KB';
+    }
+    return '${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  /// Reading progress ratio from 0.0 to 1.0.
+  @ignore
+  double get progress {
+    if (pageCount <= 0) return 0.0;
+    return (currentPage / pageCount).clamp(0.0, 1.0);
+  }
+
+  BookRecord copyWith({
+    Id? id,
+    String? bookId,
+    String? title,
+    String? author,
+    String? filePath,
+    String? fileName,
+    int? fileSize,
+    int? pageCount,
+    int? currentPage,
+    String? coverImagePath,
+    int? addedAt,
+    int? lastOpenedAt,
+    bool? isSample,
+  }) {
+    return BookRecord(
+      id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
+      title: title ?? this.title,
+      author: author ?? this.author,
+      filePath: filePath ?? this.filePath,
+      fileName: fileName ?? this.fileName,
+      fileSize: fileSize ?? this.fileSize,
+      pageCount: pageCount ?? this.pageCount,
+      currentPage: currentPage ?? this.currentPage,
+      coverImagePath: coverImagePath ?? this.coverImagePath,
+      addedAt: addedAt ?? this.addedAt,
+      lastOpenedAt: lastOpenedAt ?? this.lastOpenedAt,
+      isSample: isSample ?? this.isSample,
+    );
+  }
+}
+
+
+===== lib/models/highlight.dart =====
+import 'package:flutter/material.dart';
+import 'package:isar/isar.dart';
+
+part 'highlight.g.dart';
+
+/// Supported highlight palette colors.
+/// Kept as a plain enum for full compatibility with `isar_generator`.
+enum HighlightColor { amber, sage, rose, sky }
+
+extension HighlightColorX on HighlightColor {
+  Color get fillColor {
+    switch (this) {
+      case HighlightColor.amber:
+        return const Color(0x66FFC107); // Semi-transparent Amber
+      case HighlightColor.sage:
+        return const Color(0x6681C784); // Semi-transparent Sage
+      case HighlightColor.rose:
+        return const Color(0x66F06292); // Semi-transparent Rose
+      case HighlightColor.sky:
+        return const Color(0x664FC3F7); // Semi-transparent Sky
+    }
+  }
+
+  Color get solidColor {
+    switch (this) {
+      case HighlightColor.amber:
+        return const Color(0xFFFFC107);
+      case HighlightColor.sage:
+        return const Color(0xFF81C784);
+      case HighlightColor.rose:
+        return const Color(0xFFF06292);
+      case HighlightColor.sky:
+        return const Color(0xFF4FC3F7);
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case HighlightColor.amber:
+        return 'Amber';
+      case HighlightColor.sage:
+        return 'Sage';
+      case HighlightColor.rose:
+        return 'Rose';
+      case HighlightColor.sky:
+        return 'Sky';
+    }
+  }
+}
+
+/// Represents a rectangular highlight drawn over a PDF page.
+/// Coordinates are normalized (0.0 to 1.0) relative to the rendered page bounds
+/// so they scale accurately across different screen sizes and orientations.
+@collection
+class Highlight {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, replace: true)
+  late String highlightId;
+
+  @Index()
+  late String bookId;
+
+  /// 1-based page number where this highlight resides.
+  @Index()
+  late int pageNumber;
+
+  /// Normalized left offset (0.0 - 1.0).
+  late double x;
+
+  /// Normalized top offset (0.0 - 1.0).
+  late double y;
+
+  /// Normalized width (0.0 - 1.0).
+  late double width;
+
+  /// Normalized height (0.0 - 1.0).
+  late double height;
+
+  @Enumerated(EnumType.name)
+  HighlightColor color = HighlightColor.amber;
+
+  /// Optional comment attached to this highlight.
+  String? comment;
+
+  /// Unix timestamp (milliseconds) when created.
+  late int createdAt;
+
+  Highlight({
+    this.id = Isar.autoIncrement,
+    required this.highlightId,
+    required this.bookId,
+    required this.pageNumber,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    this.color = HighlightColor.amber,
+    this.comment,
+    required this.createdAt,
+  });
+
+  /// Converts normalized coordinates into a pixel [Rect] for a given page [Size].
+  Rect toRect(Size pageSize) {
+    return Rect.fromLTWH(
+      x * pageSize.width,
+      y * pageSize.height,
+      width * pageSize.width,
+      height * pageSize.height,
+    );
+  }
+}
+
+
+===== lib/models/note.dart =====
+import 'package:flutter/material.dart';
+import 'package:isar/isar.dart';
+
+part 'note.g.dart';
+
+/// Represents a margin note pin placed on a PDF page via long-press.
+/// Coordinates [x] and [y] are normalized (0.0 to 1.0) relative to the page size.
+@collection
+class Note {
+  Id id = Isar.autoIncrement;
+
+  @Index(unique: true, replace: true)
+  late String noteId;
+
+  @Index()
+  late String bookId;
+
+  /// 1-based page number where the note pin is placed.
+  @Index()
+  late int pageNumber;
+
+  /// Normalized horizontal pin position (0.0 - 1.0).
+  late double x;
+
+  /// Normalized vertical pin position (0.0 - 1.0).
+  late double y;
+
+  /// Markdown or plain-text note content.
+  late String content;
+
+  /// Unix timestamp (milliseconds) when created.
+  late int createdAt;
+
+  /// Unix timestamp (milliseconds) when last edited.
+  late int updatedAt;
+
+  Note({
+    this.id = Isar.autoIncrement,
+    required this.noteId,
+    required this.bookId,
+    required this.pageNumber,
+    required this.x,
+    required this.y,
+    required this.content,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  /// Converts normalized pin position into a pixel [Offset] for a given page [Size].
+  Offset toOffset(Size pageSize) {
+    return Offset(x * pageSize.width, y * pageSize.height);
+  }
+
+  Note copyWith({
+    Id? id,
+    String? noteId,
+    String? bookId,
+    int? pageNumber,
+    double? x,
+    double? y,
+    String? content,
+    int? createdAt,
+    int? updatedAt,
+  }) {
+    return Note(
+      id: id ?? this.id,
+      noteId: noteId ?? this.noteId,
+      bookId: bookId ?? this.bookId,
+      pageNumber: pageNumber ?? this.pageNumber,
+      x: x ?? this.x,
+      y: y ?? this.y,
+      content: content ?? this.content,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+}
+
+
+===== lib/services/database_service.dart =====
+import 'dart:io';
+
+import 'package:isar/isar.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/book_record.dart';
+import '../models/bookmark.dart';
+import '../models/highlight.dart';
+import '../models/note.dart';
+
+/// Offline-first local database service powered by Isar.
+/// Handles books, highlights, margin notes, and bookmarks.
+class DatabaseService {
+  DatabaseService._();
+
+  static late final Isar isar;
+  static bool _initialized = false;
+
+  /// Initializes Isar with all required collection schemas.
+  /// Safe to call multiple times; subsequent calls are no-ops.
+  static Future<void> initialize() async {
+    if (_initialized) return;
+
+    final dir = await getApplicationDocumentsDirectory();
+    isar = await Isar.open(
+      [
+        BookRecordSchema,
+        HighlightSchema,
+        NoteSchema,
+        BookmarkSchema,
+      ],
+      directory: dir.path,
+      name: 'lembar_db',
+    );
+    _initialized = true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Books
+  // ---------------------------------------------------------------------------
+
+  /// Returns all imported books ordered by most recently opened.
+  static Future<List<BookRecord>> getAllBooks() async {
+    return isar.bookRecords.where().sortByLastOpenedAtDesc().findAll();
+  }
+
+  /// Watches all books reactively, emitting whenever the collection changes.
+  static Stream<List<BookRecord>> watchAllBooks() {
+    return isar.bookRecords
+        .where()
+        .sortByLastOpenedAtDesc()
+        .watch(fireImmediately: true);
+  }
+
+  /// Finds a single book by its unique [bookId].
+  static Future<BookRecord?> getBookById(String bookId) async {
+    return isar.bookRecords.filter().bookIdEqualTo(bookId).findFirst();
+  }
+
+  /// Inserts or updates a [BookRecord].
+  static Future<void> saveBook(BookRecord book) async {
+    await isar.writeTxn(() async {
+      await isar.bookRecords.put(book);
+    });
+  }
+
+  /// Updates reading progress and `lastOpenedAt` timestamp for a book.
+  static Future<void> updateBookProgress(String bookId, int currentPage) async {
+    await isar.writeTxn(() async {
+      final book = await isar.bookRecords
+          .filter()
+          .bookIdEqualTo(bookId)
+          .findFirst();
+      if (book != null) {
+        book.currentPage = currentPage.clamp(1, book.pageCount);
+        book.lastOpenedAt = DateTime.now().millisecondsSinceEpoch;
+        await isar.bookRecords.put(book);
+      }
+    });
+  }
+
+  /// Deletes a book along with all its annotations, bookmarks, and local files.
+  static Future<void> deleteBook(BookRecord book) async {
+    await isar.writeTxn(() async {
+      await isar.bookRecords.filter().bookIdEqualTo(book.bookId).deleteAll();
+      await isar.highlights.filter().bookIdEqualTo(book.bookId).deleteAll();
+      await isar.notes.filter().bookIdEqualTo(book.bookId).deleteAll();
+      await isar.bookmarks.filter().bookIdEqualTo(book.bookId).deleteAll();
+    });
+
+    // Clean up physical PDF and cover image outside the Isar transaction.
+    await _safeDeleteFile(book.filePath);
+    if (book.coverImagePath != null) {
+      await _safeDeleteFile(book.coverImagePath!);
+    }
+  }
+
+  static Future<void> _safeDeleteFile(String path) async {
+    try {
+      final file = File(path);
+      if (await file.exists()) {
+        await file.delete();
+      }
+    } catch (_) {
+      // Ignore file deletion errors if already removed externally.
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Highlights
+  // ---------------------------------------------------------------------------
+
+  static Future<List<Highlight>> getHighlightsForBook(String bookId) async {
+    return isar.highlights
+        .filter()
+        .bookIdEqualTo(bookId)
+        .sortByCreatedAt()
+        .findAll();
+  }
+
+  static Future<List<Highlight>> getHighlightsForPage(
+    String bookId,
+    int pageNumber,
+  ) async {
+    return isar.highlights
+        .filter()
+        .bookIdEqualTo(bookId)
+        .and()
+        .pageNumberEqualTo(pageNumber)
+        .findAll();
+  }
+
+  static Future<void> saveHighlight(Highlight highlight) async {
+    await isar.writeTxn(() async {
+      await isar.highlights.put(highlight);
+    });
+  }
+
+  static Future<void> deleteHighlight(String highlightId) async {
+    await isar.writeTxn(() async {
+      await isar.highlights
+          .filter()
+          .highlightIdEqualTo(highlightId)
+          .deleteAll();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Margin Notes
+  // ---------------------------------------------------------------------------
+
+  static Future<List<Note>> getNotesForBook(String bookId) async {
+    return isar.notes
+        .filter()
+        .bookIdEqualTo(bookId)
+        .sortByPageNumber()
+        .thenByCreatedAt()
+        .findAll();
+  }
+
+  static Future<List<Note>> getNotesForPage(
+    String bookId,
+    int pageNumber,
+  ) async {
+    return isar.notes
+        .filter()
+        .bookIdEqualTo(bookId)
+        .and()
+        .pageNumberEqualTo(pageNumber)
+        .findAll();
+  }
+
+  static Future<void> saveNote(Note note) async {
+    await isar.writeTxn(() async {
+      await isar.notes.put(note);
+    });
+  }
+
+  static Future<void> deleteNote(String noteId) async {
+    await isar.writeTxn(() async {
+      await isar.notes.filter().noteIdEqualTo(noteId).deleteAll();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Bookmarks
+  // ---------------------------------------------------------------------------
+
+  static Future<List<Bookmark>> getBookmarksForBook(String bookId) async {
+    return isar.bookmarks
+        .filter()
+        .bookIdEqualTo(bookId)
+        .sortByPageNumber()
+        .findAll();
+  }
+
+  static Future<bool> isPageBookmarked(String bookId, int pageNumber) async {
+    final existing = await isar.bookmarks
+        .filter()
+        .bookIdEqualTo(bookId)
+        .and()
+        .pageNumberEqualTo(pageNumber)
+        .findFirst();
+    return existing != null;
+  }
+
+  /// Toggles a bookmark for [pageNumber]. Returns `true` if added, `false` if removed.
+  static Future<bool> toggleBookmark(
+    String bookId,
+    int pageNumber, {
+    String? label,
+  }) async {
+    return isar.writeTxn(() async {
+      final existing = await isar.bookmarks
+          .filter()
+          .bookIdEqualTo(bookId)
+          .and()
+          .pageNumberEqualTo(pageNumber)
+          .findFirst();
+
+      if (existing != null) {
+        await isar.bookmarks.delete(existing.id);
+        return false;
+      }
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final bookmark = Bookmark(
+        bookmarkId: '${bookId}_bm_${pageNumber}_$now',
+        bookId: bookId,
+        pageNumber: pageNumber,
+        label: label,
+        createdAt: now,
+      );
+      await isar.bookmarks.put(bookmark);
+      return true;
+    });
+  }
+
+  static Future<void> deleteBookmark(String bookmarkId) async {
+    await isar.writeTxn(() async {
+      await isar.bookmarks.filter().bookmarkIdEqualTo(bookmarkId).deleteAll();
+    });
+  }
+}
+
+
+===== lib/services/pdf_metadata_extractor.dart =====
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:pdfx/pdfx.dart';
+
+import '../models/book_record.dart';
+
+/// Handles copying picked PDF files into permanent app storage,
+/// extracting metadata (title, author, page count), and rendering
+/// a high-efficiency cover thumbnail from page 1.
+class PdfMetadataExtractor {
+  PdfMetadataExtractor._();
+
+  static const double _maxCoverWidth = 480.0;
+
+  /// Imports a PDF from [sourcePath] into the app's local storage and returns
+  /// a populated [BookRecord] ready to be persisted in Isar.
+  static Future<BookRecord> importPdf({
+    required String sourcePath,
+    required String originalFileName,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final randomSuffix = math.Random().nextInt(9999).toString().padLeft(4, '0');
+    final bookId = 'book_${now}_$randomSuffix';
+
+    final appDocsDir = await getApplicationDocumentsDirectory();
+    final booksDir = Directory(p.join(appDocsDir.path, 'lembar_books'));
+    final coversDir = Directory(p.join(appDocsDir.path, 'lembar_covers'));
+
+    if (!await booksDir.exists()) {
+      await booksDir.create(recursive: true);
+    }
+    if (!await coversDir.exists()) {
+      await coversDir.create(recursive: true);
+    }
+
+    // Copy PDF to permanent app-managed storage.
+    final sourceFile = File(sourcePath);
+    final destPdfPath = p.join(booksDir.path, '$bookId.pdf');
+    final destPdfFile = await sourceFile.copy(destPdfPath);
+    final fileSize = await destPdfFile.length();
+
+    // Extract raw Info dictionary metadata as best-effort before opening PDFium.
+    final rawMeta = await _extractRawPdfInfo(destPdfFile);
+
+    int pageCount = 1;
+    String? coverImagePath;
+
+    PdfDocument? document;
+    try {
+      document = await PdfDocument.openFile(destPdfPath);
+      pageCount = math.max(1, document.pagesCount);
+      coverImagePath = await _renderFirstPageCover(
+        document: document,
+        outputPath: p.join(coversDir.path, '$bookId.jpg'),
+      );
+    } finally {
+      await document?.close();
+    }
+
+    final fallbackTitle = _formatTitleFromFileName(originalFileName);
+    final title = (rawMeta.title != null && rawMeta.title!.trim().isNotEmpty)
+        ? rawMeta.title!.trim()
+        : fallbackTitle;
+    final author = (rawMeta.author != null && rawMeta.author!.trim().isNotEmpty)
+        ? rawMeta.author!.trim()
+        : 'Penulis Tidak Diketahui';
+
+    return BookRecord(
+      bookId: bookId,
+      title: title,
+      author: author,
+      filePath: destPdfPath,
+      fileName: originalFileName,
+      fileSize: fileSize,
+      pageCount: pageCount,
+      currentPage: 1,
+      coverImagePath: coverImagePath,
+      addedAt: now,
+      lastOpenedAt: now,
+    );
+  }
+
+  /// Renders page 1 of [document] into a JPEG thumbnail at [outputPath].
+  static Future<String?> _renderFirstPageCover({
+    required PdfDocument document,
+    required String outputPath,
+  }) async {
+    if (document.pagesCount < 1) return null;
+
+    PdfPage? page;
+    try {
+      page = await document.getPage(1);
+      final aspectRatio = page.height / math.max(1.0, page.width);
+      final targetWidth = _maxCoverWidth;
+      final targetHeight = targetWidth * aspectRatio;
+
+      final pageImage = await page.render(
+        width: targetWidth,
+        height: targetHeight,
+        format: PdfPageImageFormat.jpeg,
+        backgroundColor: '#FFFFFF',
+      );
+
+      if (pageImage == null) return null;
+
+      final coverFile = File(outputPath);
+      await coverFile.writeAsBytes(pageImage.bytes, flush: true);
+      return outputPath;
+    } catch (_) {
+      return null;
+    } finally {
+      await page?.close();
+    }
+  }
+
+  /// Lightweight best-effort parser for uncompressed PDF `/Info` metadata.
+  static Future<({String? title, String? author})> _extractRawPdfInfo(
+    File pdfFile,
+  ) async {
+    try {
+      final length = await pdfFile.length();
+      // Read up to 32 KB from head and tail where PDF Info dicts typically live.
+      const chunkSize = 32 * 1024;
+      final raf = await pdfFile.open();
+      try {
+        final headBytes = await raf.read(math.min(length, chunkSize));
+        String combined = latin1.decode(headBytes, allowInvalid: true);
+
+        if (length > chunkSize) {
+          final tailOffset = math.max(chunkSize, length - chunkSize);
+          await raf.setPosition(tailOffset);
+          final tailBytes = await raf.read(length - tailOffset);
+          combined += latin1.decode(tailBytes, allowInvalid: true);
+        }
+
+        final title = _matchPdfInfoField(combined, 'Title');
+        final author = _matchPdfInfoField(combined, 'Author');
+        return (title: title, author: author);
+      } finally {
+        await raf.close();
+      }
+    } catch (_) {
+      return (title: null, author: null);
+    }
+  }
+
+  static String? _matchPdfInfoField(String content, String field) {
+    final regex = RegExp('/$field\\s*\\(([^)]{1,200})\\)');
+    final match = regex.firstMatch(content);
+    if (match == null) return null;
+
+    var raw = match.group(1);
+    if (raw == null) return null;
+
+    // Skip UTF-16BE BOM encoded strings or binary-looking strings.
+    if (raw.startsWith('\u00FE\u00FF')) {
+      final codeUnits = raw.codeUnits;
+      if (codeUnits.length >= 4 && codeUnits.length.isEven) {
+        final chars = <int>[];
+        for (var i = 2; i < codeUnits.length; i += 2) {
+          chars.add((codeUnits[i] << 8) | codeUnits[i + 1]);
+        }
+        raw = String.fromCharCodes(chars);
+      } else {
+        return null;
+      }
+    }
+
+    // Unescape common PDF literal escapes.
+    final cleaned = raw
+        .replaceAll(r'\(', '(')
+        .replaceAll(r'\)', ')')
+        .replaceAll(r'\\', r'\')
+        .replaceAll(RegExp(r'[\x00-\x1F]'), ' ')
+        .trim();
+
+    return cleaned.isEmpty ? null : cleaned;
+  }
+
+  static String _formatTitleFromFileName(String fileName) {
+    final withoutExt = p.basenameWithoutExtension(fileName);
+    final spaced = withoutExt.replaceAll(RegExp(r'[_\-]+'), ' ').trim();
+    if (spaced.isEmpty) return 'Dokumen Tanpa Judul';
+    return spaced
+        .split(RegExp(r'\s+'))
+        .map((word) {
+          if (word.isEmpty) return word;
+          return word[0].toUpperCase() + word.substring(1);
+        })
+        .join(' ');
+  }
+}
