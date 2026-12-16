@@ -34,15 +34,15 @@ class PdfMetadataExtractor {
 
     final sourceFile = File(sourcePath);
     final destPdfPath = p.join(booksDir.path, '$bookId.pdf');
-    final destPdfFile = await sourceFile.copy(destPdfPath);
-    final fileSize = await destPdfFile.length();
+    final fileSize = await _smartLinkOrCopy(sourceFile, destPdfPath);
 
+    final destPdfFile = File(destPdfPath);
     final rawMeta = await _extractRawPdfInfo(destPdfFile);
 
     int pageCount = 1;
     String? coverImagePath;
-
     PdfDocument? document;
+
     try {
       document = await PdfDocument.openFile(destPdfPath);
       pageCount = math.max(1, document.pagesCount);
@@ -75,6 +75,36 @@ class PdfMetadataExtractor {
       addedAt: now,
       lastOpenedAt: now,
     );
+  }
+
+  static Future<int> _smartLinkOrCopy(File source, String destPath) async {
+    final destFile = File(destPath);
+
+    try {
+      if (Platform.isWindows) {
+        final result = await Process.run('mklink', [
+          '/H',
+          destPath,
+          source.path,
+        ]);
+        if (result.exitCode == 0) {
+          return await destFile.length();
+        }
+      } else {
+        final result = await Process.run('ln', [source.path, destPath]);
+        if (result.exitCode == 0) {
+          return await destFile.length();
+        }
+      }
+    } catch (_) {}
+
+    try {
+      await Link(destPath).create(source.path);
+      return await destFile.length();
+    } catch (_) {}
+
+    await source.copy(destPath);
+    return await destFile.length();
   }
 
   static Future<String?> _renderFirstPageCover({
@@ -114,8 +144,8 @@ class PdfMetadataExtractor {
   ) async {
     try {
       final length = await pdfFile.length();
-
       const chunkSize = 32 * 1024;
+
       final raf = await pdfFile.open();
       try {
         final headBytes = await raf.read(math.min(length, chunkSize));
@@ -130,6 +160,7 @@ class PdfMetadataExtractor {
 
         final title = _matchPdfInfoField(combined, 'Title');
         final author = _matchPdfInfoField(combined, 'Author');
+
         return (title: title, author: author);
       } finally {
         await raf.close();
@@ -142,6 +173,7 @@ class PdfMetadataExtractor {
   static String? _matchPdfInfoField(String content, String field) {
     final regex = RegExp('/$field\\s*\\(([^)]{1,200})\\)');
     final match = regex.firstMatch(content);
+
     if (match == null) return null;
 
     var raw = match.group(1);
@@ -173,7 +205,9 @@ class PdfMetadataExtractor {
   static String _formatTitleFromFileName(String fileName) {
     final withoutExt = p.basenameWithoutExtension(fileName);
     final spaced = withoutExt.replaceAll(RegExp(r'[_\-]+'), ' ').trim();
+
     if (spaced.isEmpty) return 'Dokumen Tanpa Judul';
+
     return spaced
         .split(RegExp(r'\s+'))
         .map((word) {

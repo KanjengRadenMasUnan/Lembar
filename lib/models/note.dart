@@ -1,33 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:isar/isar.dart';
 
-part 'note.g.dart';
-
-@collection
 class Note {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(unique: true, replace: true)
   late String noteId;
 
-  @Index()
   late String bookId;
 
-  @Index()
   late int pageNumber;
 
+  /// Normalized horizontal pin position (0.0 - 1.0).
   late double x;
 
+  /// Normalized vertical pin position (0.0 - 1.0).
   late double y;
 
+  /// Markdown or plain-text note content.
   late String content;
 
+  /// Unix timestamp (milliseconds) when created.
   late int createdAt;
 
+  /// Unix timestamp (milliseconds) when last edited.
   late int updatedAt;
 
   Note({
-    this.id = Isar.autoIncrement,
+    this.id = 0,
     required this.noteId,
     required this.bookId,
     required this.pageNumber,
@@ -38,12 +36,13 @@ class Note {
     required this.updatedAt,
   });
 
+  /// Converts normalized pin position into a pixel [Offset] for a given page [Size].
   Offset toOffset(Size pageSize) {
     return Offset(x * pageSize.width, y * pageSize.height);
   }
 
   Note copyWith({
-    Id? id,
+    int? id,
     String? noteId,
     String? bookId,
     int? pageNumber,

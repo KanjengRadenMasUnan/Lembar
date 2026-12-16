@@ -1,19 +1,8 @@
-import 'package:isar/isar.dart';
-
-part 'bookmark.g.dart';
-
-@collection
 class Bookmark {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(unique: true, replace: true)
   late String bookmarkId;
 
-  @Index(
-    composite: [CompositeIndex('pageNumber')],
-    unique: true,
-    replace: true,
-  )
   late String bookId;
 
   late int pageNumber;
@@ -23,7 +12,7 @@ class Bookmark {
   late int createdAt;
 
   Bookmark({
-    this.id = Isar.autoIncrement,
+    this.id = 0,
     required this.bookmarkId,
     required this.bookId,
     required this.pageNumber,
@@ -32,7 +21,7 @@ class Bookmark {
   });
 
   Bookmark copyWith({
-    Id? id,
+    int? id,
     String? bookmarkId,
     String? bookId,
     int? pageNumber,

@@ -1,79 +1,124 @@
 import 'dart:io';
 
-import 'package:isar/isar.dart';
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-import '../models/book_record.dart';
-import '../models/bookmark.dart';
-import '../models/highlight.dart';
-import '../models/note.dart';
+import '../models/book_record.dart' as model;
+import '../models/bookmark.dart' as model;
+import '../models/highlight.dart' as model;
+import '../models/note.dart' as model;
+import 'lembar_database.dart' as db;
 
 class DatabaseService {
   DatabaseService._();
 
-  static late final Isar isar;
+  static late final db.LembarDatabase _db;
   static bool _initialized = false;
 
   static Future<void> initialize() async {
     if (_initialized) return;
 
     final dir = await getApplicationDocumentsDirectory();
-    isar = await Isar.open(
-      [
-        BookRecordSchema,
-        HighlightSchema,
-        NoteSchema,
-        BookmarkSchema,
-      ],
-      directory: dir.path,
-      name: 'lembar_db',
-    );
+    final file = File(p.join(dir.path, 'lembar.sqlite'));
+    _db = db.LembarDatabase(NativeDatabase.createInBackground(file));
     _initialized = true;
   }
 
-  static Future<List<BookRecord>> getAllBooks() async {
-    return isar.bookRecords.where().sortByLastOpenedAtDesc().findAll();
+  static model.BookRecord _mapBook(db.BookRecord row) => model.BookRecord(
+        id: row.id,
+        bookId: row.bookId,
+        title: row.title,
+        author: row.author,
+        filePath: row.filePath,
+        fileName: row.fileName,
+        fileSize: row.fileSize,
+        pageCount: row.pageCount,
+        currentPage: row.currentPage,
+        coverImagePath: row.coverImagePath,
+        addedAt: row.addedAt,
+        lastOpenedAt: row.lastOpenedAt,
+        isSample: row.isSample,
+      );
+
+  static model.Highlight _mapHighlight(db.Highlight row) => model.Highlight(
+        id: row.id,
+        highlightId: row.highlightId,
+        bookId: row.bookId,
+        pageNumber: row.pageNumber,
+        x: row.x,
+        y: row.y,
+        width: row.width,
+        height: row.height,
+        color: model.HighlightColor.values.firstWhere(
+          (c) => c.name == row.color,
+          orElse: () => model.HighlightColor.amber,
+        ),
+        comment: row.comment,
+        createdAt: row.createdAt,
+      );
+
+  static model.Note _mapNote(db.Note row) => model.Note(
+        id: row.id,
+        noteId: row.noteId,
+        bookId: row.bookId,
+        pageNumber: row.pageNumber,
+        x: row.x,
+        y: row.y,
+        content: row.content,
+        createdAt: row.createdAt,
+        updatedAt: row.updatedAt,
+      );
+
+  static model.Bookmark _mapBookmark(db.Bookmark row) => model.Bookmark(
+        id: row.id,
+        bookmarkId: row.bookmarkId,
+        bookId: row.bookId,
+        pageNumber: row.pageNumber,
+        label: row.label,
+        createdAt: row.createdAt,
+      );
+
+  static Future<List<model.BookRecord>> getAllBooks() async {
+    final rows = await _db.watchAllBooks().first;
+    return rows.map(_mapBook).toList();
   }
 
-  static Stream<List<BookRecord>> watchAllBooks() {
-    return isar.bookRecords
-        .where()
-        .sortByLastOpenedAtDesc()
-        .watch(fireImmediately: true);
+  static Stream<List<model.BookRecord>> watchAllBooks() {
+    return _db.watchAllBooks().map((rows) => rows.map(_mapBook).toList());
   }
 
-  static Future<BookRecord?> getBookById(String bookId) async {
-    return isar.bookRecords.filter().bookIdEqualTo(bookId).findFirst();
+  static Future<model.BookRecord?> getBookById(String bookId) async {
+    final row = await _db.getBookById(bookId);
+    return row == null ? null : _mapBook(row);
   }
 
-  static Future<void> saveBook(BookRecord book) async {
-    await isar.writeTxn(() async {
-      await isar.bookRecords.put(book);
-    });
+  static Future<void> saveBook(model.BookRecord book) async {
+    await _db.into(_db.bookRecords).insertOnConflictUpdate(
+          db.BookRecordsCompanion.insert(
+            bookId: book.bookId,
+            title: book.title,
+            author: book.author,
+            filePath: book.filePath,
+            fileName: book.fileName,
+            fileSize: book.fileSize,
+            pageCount: book.pageCount,
+            currentPage: Value(book.currentPage),
+            coverImagePath: Value(book.coverImagePath),
+            addedAt: book.addedAt,
+            lastOpenedAt: book.lastOpenedAt,
+            isSample: Value(book.isSample),
+          ),
+        );
   }
 
   static Future<void> updateBookProgress(String bookId, int currentPage) async {
-    await isar.writeTxn(() async {
-      final book = await isar.bookRecords
-          .filter()
-          .bookIdEqualTo(bookId)
-          .findFirst();
-      if (book != null) {
-        book.currentPage = currentPage.clamp(1, book.pageCount);
-        book.lastOpenedAt = DateTime.now().millisecondsSinceEpoch;
-        await isar.bookRecords.put(book);
-      }
-    });
+    await _db.updateBookProgress(bookId, currentPage);
   }
 
-  static Future<void> deleteBook(BookRecord book) async {
-    await isar.writeTxn(() async {
-      await isar.bookRecords.filter().bookIdEqualTo(book.bookId).deleteAll();
-      await isar.highlights.filter().bookIdEqualTo(book.bookId).deleteAll();
-      await isar.notes.filter().bookIdEqualTo(book.bookId).deleteAll();
-      await isar.bookmarks.filter().bookIdEqualTo(book.bookId).deleteAll();
-    });
-
+  static Future<void> deleteBook(model.BookRecord book) async {
+    await _db.deleteBook(book.bookId);
     await _safeDeleteFile(book.filePath);
     if (book.coverImagePath != null) {
       await _safeDeleteFile(book.coverImagePath!);
@@ -86,119 +131,78 @@ class DatabaseService {
       if (await file.exists()) {
         await file.delete();
       }
-    } catch (_) {
-
-    }
+    } catch (_) {}
   }
 
-  static Stream<List<Highlight>> watchAllHighlights() {
-    return isar.highlights.where().watch(fireImmediately: true).map((list) {
-      final sorted = List<Highlight>.from(list)
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return sorted;
-    });
+  static Stream<List<model.Highlight>> watchAllHighlights() {
+    return _db
+        .watchAllHighlights()
+        .map((rows) => rows.map(_mapHighlight).toList());
   }
 
-  static Future<List<Highlight>> getHighlightsForBook(String bookId) async {
-    return isar.highlights
-        .filter()
-        .bookIdEqualTo(bookId)
-        .sortByCreatedAt()
-        .findAll();
+  static Future<List<model.Highlight>> getHighlightsForBook(String bookId) async {
+    final rows = await _db.getHighlightsForBook(bookId);
+    return rows.map(_mapHighlight).toList();
   }
 
-  static Future<List<Highlight>> getHighlightsForPage(
-    String bookId,
-    int pageNumber,
-  ) async {
-    return isar.highlights
-        .filter()
-        .bookIdEqualTo(bookId)
-        .and()
-        .pageNumberEqualTo(pageNumber)
-        .findAll();
-  }
-
-  static Future<void> saveHighlight(Highlight highlight) async {
-    await isar.writeTxn(() async {
-      await isar.highlights.put(highlight);
-    });
+  static Future<void> saveHighlight(model.Highlight highlight) async {
+    await _db.into(_db.highlights).insertOnConflictUpdate(
+          db.HighlightsCompanion.insert(
+            highlightId: highlight.highlightId,
+            bookId: highlight.bookId,
+            pageNumber: highlight.pageNumber,
+            x: highlight.x,
+            y: highlight.y,
+            width: highlight.width,
+            height: highlight.height,
+            color: Value(highlight.color.name),
+            comment: Value(highlight.comment),
+            createdAt: highlight.createdAt,
+          ),
+        );
   }
 
   static Future<void> deleteHighlight(String highlightId) async {
-    await isar.writeTxn(() async {
-      await isar.highlights
-          .filter()
-          .highlightIdEqualTo(highlightId)
-          .deleteAll();
-    });
+    await _db.deleteHighlight(highlightId);
   }
 
-  static Stream<List<Note>> watchAllNotes() {
-    return isar.notes.where().watch(fireImmediately: true).map((list) {
-      final sorted = List<Note>.from(list)
-        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-      return sorted;
-    });
+  static Stream<List<model.Note>> watchAllNotes() {
+    return _db.watchAllNotes().map((rows) => rows.map(_mapNote).toList());
   }
 
-  static Future<List<Note>> getNotesForBook(String bookId) async {
-    return isar.notes
-        .filter()
-        .bookIdEqualTo(bookId)
-        .sortByPageNumber()
-        .thenByCreatedAt()
-        .findAll();
+  static Future<List<model.Note>> getNotesForBook(String bookId) async {
+    final rows = await _db.getNotesForBook(bookId);
+    return rows.map(_mapNote).toList();
   }
 
-  static Future<List<Note>> getNotesForPage(
-    String bookId,
-    int pageNumber,
-  ) async {
-    return isar.notes
-        .filter()
-        .bookIdEqualTo(bookId)
-        .and()
-        .pageNumberEqualTo(pageNumber)
-        .findAll();
-  }
-
-  static Future<void> saveNote(Note note) async {
-    await isar.writeTxn(() async {
-      await isar.notes.put(note);
-    });
+  static Future<void> saveNote(model.Note note) async {
+    await _db.into(_db.notes).insertOnConflictUpdate(
+          db.NotesCompanion.insert(
+            noteId: note.noteId,
+            bookId: note.bookId,
+            pageNumber: note.pageNumber,
+            x: note.x,
+            y: note.y,
+            content: note.content,
+            createdAt: note.createdAt,
+            updatedAt: note.updatedAt,
+          ),
+        );
   }
 
   static Future<void> deleteNote(String noteId) async {
-    await isar.writeTxn(() async {
-      await isar.notes.filter().noteIdEqualTo(noteId).deleteAll();
-    });
+    await _db.deleteNote(noteId);
   }
 
-  static Stream<List<Bookmark>> watchAllBookmarks() {
-    return isar.bookmarks.where().watch(fireImmediately: true).map((list) {
-      final sorted = List<Bookmark>.from(list)
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      return sorted;
-    });
+  static Stream<List<model.Bookmark>> watchAllBookmarks() {
+    return _db
+        .watchAllBookmarks()
+        .map((rows) => rows.map(_mapBookmark).toList());
   }
 
-  static Future<List<Bookmark>> getBookmarksForBook(String bookId) async {
-    return isar.bookmarks
-        .filter()
-        .bookIdEqualTo(bookId)
-        .sortByPageNumber()
-        .findAll();
-  }
-
-  static Future<bool> isPageBookmarked(String bookId, int pageNumber) async {
-    final existing = await isar.bookmarks
-        .filter()
-        .bookIdEqualTo(bookId)
-        .and()
-        .pageNumberEqualTo(pageNumber)
-        .findFirst();
-    return existing != null;
+  static Future<List<model.Bookmark>> getBookmarksForBook(String bookId) async {
+    final rows = await _db.getBookmarksForBook(bookId);
+    return rows.map(_mapBookmark).toList();
   }
 
   static Future<bool> toggleBookmark(
@@ -206,35 +210,10 @@ class DatabaseService {
     int pageNumber, {
     String? label,
   }) async {
-    return isar.writeTxn(() async {
-      final existing = await isar.bookmarks
-          .filter()
-          .bookIdEqualTo(bookId)
-          .and()
-          .pageNumberEqualTo(pageNumber)
-          .findFirst();
-
-      if (existing != null) {
-        await isar.bookmarks.delete(existing.id);
-        return false;
-      }
-
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final bookmark = Bookmark(
-        bookmarkId: '${bookId}_bm_${pageNumber}_$now',
-        bookId: bookId,
-        pageNumber: pageNumber,
-        label: label,
-        createdAt: now,
-      );
-      await isar.bookmarks.put(bookmark);
-      return true;
-    });
+    return _db.toggleBookmark(bookId, pageNumber, label: label);
   }
 
   static Future<void> deleteBookmark(String bookmarkId) async {
-    await isar.writeTxn(() async {
-      await isar.bookmarks.filter().bookmarkIdEqualTo(bookmarkId).deleteAll();
-    });
+    await _db.deleteBookmark(bookmarkId);
   }
 }

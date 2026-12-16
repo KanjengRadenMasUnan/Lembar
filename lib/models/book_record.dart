@@ -1,12 +1,6 @@
-import 'package:isar/isar.dart';
-
-part 'book_record.g.dart';
-
-@collection
 class BookRecord {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(unique: true, replace: true)
   late String bookId;
 
   late String title;
@@ -26,13 +20,12 @@ class BookRecord {
 
   late int addedAt;
 
-  @Index()
   late int lastOpenedAt;
 
   bool isSample = false;
 
   BookRecord({
-    this.id = Isar.autoIncrement,
+    this.id = 0,
     required this.bookId,
     required this.title,
     required this.author,
@@ -47,7 +40,6 @@ class BookRecord {
     this.isSample = false,
   });
 
-  @ignore
   String get formattedFileSize {
     if (fileSize < 1024) return '$fileSize B';
     if (fileSize < 1024 * 1024) {
@@ -56,14 +48,13 @@ class BookRecord {
     return '${(fileSize / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  @ignore
   double get progress {
     if (pageCount <= 0) return 0.0;
     return (currentPage / pageCount).clamp(0.0, 1.0);
   }
 
   BookRecord copyWith({
-    Id? id,
+    int? id,
     String? bookId,
     String? title,
     String? author,

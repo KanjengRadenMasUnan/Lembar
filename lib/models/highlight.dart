@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:isar/isar.dart';
-
-part 'highlight.g.dart';
 
 enum HighlightColor { amber, sage, rose, sky }
 
@@ -46,17 +43,13 @@ extension HighlightColorX on HighlightColor {
   }
 }
 
-@collection
 class Highlight {
-  Id id = Isar.autoIncrement;
+  int id = 0;
 
-  @Index(unique: true, replace: true)
   late String highlightId;
 
-  @Index()
   late String bookId;
 
-  @Index()
   late int pageNumber;
 
   late double x;
@@ -67,7 +60,6 @@ class Highlight {
 
   late double height;
 
-  @Enumerated(EnumType.name)
   HighlightColor color = HighlightColor.amber;
 
   String? comment;
@@ -75,7 +67,7 @@ class Highlight {
   late int createdAt;
 
   Highlight({
-    this.id = Isar.autoIncrement,
+    this.id = 0,
     required this.highlightId,
     required this.bookId,
     required this.pageNumber,
